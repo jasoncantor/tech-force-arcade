@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Atom, Brain, Cpu, TrendingUp } from 'lucide-react';
 import type { ClickerState, GameStrategy, RiskMode } from '../game/engine';
 import {
   addLog,
@@ -36,28 +35,25 @@ export function SubGamesPanel({ s, sync }: Props) {
   const chipPhases = s.quantumUnlocked ? getQuantumChipPhases(s) : [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* COMPUTE ARCHITECTURE: PROCESSORS VS MEMORY (THE PAPERCLIPS DILEMMA!) */}
-      <div className="pixel-panel">
-        <div className="pixel-title">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Cpu size={13} color="#38bdf8" /> COMPUTE &amp; TRUST
-          </span>
-          <span style={{ color: freeTrust > 0 ? '#facc15' : '#64748b' }}>
-            TRUST: {s.trust} ({freeTrust} FREE)
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* COMPUTE ARCHITECTURE: PROCESSORS VS MEMORY */}
+      <div className="form-sheet">
+        <div className="form-header">
+          <span>COMPUTE &amp; TRUST</span>
+          <span style={{ color: freeTrust > 0 ? '#c8372d' : '#59554d' }}>
+            TRUST {s.trust} ({freeTrust} FREE)
           </span>
         </div>
 
-        <div style={{ fontSize: 10.5, color: '#94a3b8', marginBottom: 8 }}>
-          Next +1 Congressional Trust at{' '}
-          <strong style={{ color: '#e2e8f0' }}>{formatNum(s.nextTrustAt)}</strong> forms
+        <div style={{ fontSize: 11, color: '#59554d', marginBottom: 10 }}>
+          Next +1 Trust at <strong style={{ color: '#141414' }}>{formatNum(s.nextTrustAt)}</strong> forms
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
           <div className="stat-box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>PROCESSORS</div>
-              <div style={{ fontSize: 17, fontWeight: 800, color: '#38bdf8' }}>{s.processors}</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>PROCESSORS</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#141414' }}>{s.processors}</div>
             </div>
             <button
               className="mini-btn"
@@ -75,8 +71,8 @@ export function SubGamesPanel({ s, sync }: Props) {
 
           <div className="stat-box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>MEMORY</div>
-              <div style={{ fontSize: 17, fontWeight: 800, color: '#c084fc' }}>{s.memory}</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>MEMORY</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#141414' }}>{s.memory}</div>
             </div>
             <button
               className="mini-btn"
@@ -93,81 +89,61 @@ export function SubGamesPanel({ s, sync }: Props) {
           </div>
         </div>
 
-        {/* Ops & Max Ops Bar */}
-        <div style={{ marginBottom: s.innovationUnlocked ? 8 : 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, marginBottom: 4 }}>
-            <span style={{ color: '#93c5fd', fontWeight: 700 }}>OPERATIONS (OPS)</span>
+        <div style={{ marginBottom: s.innovationUnlocked ? 10 : 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 5 }}>
+            <span style={{ fontWeight: 700 }}>OPERATIONS (OPS)</span>
             <span>
               <strong>{formatNum(s.ops)}</strong> / {formatNum(s.maxOps)}
             </span>
           </div>
-          <div style={{ height: 8, background: '#070b17', border: '1px solid #2a3a66', borderRadius: 2 }}>
+          <div className="ledger-bar">
             <div
-              style={{
-                width: `${opsPct}%`,
-                height: '100%',
-                background: opsPct >= 99.5 ? '#facc15' : '#38bdf8',
-              }}
+              className="ledger-bar-fill"
+              style={{ width: `${opsPct}%`, background: opsPct >= 99.5 ? '#c8372d' : '#141414' }}
             />
           </div>
         </div>
 
-        {/* Innovation (Creativity) — generates when Ops hits Max Memory! */}
         {s.innovationUnlocked && (
           <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              background: '#060b18',
-              border: '1px solid #3b2d68',
-              padding: '6px 9px',
-              borderRadius: 3,
-              fontSize: 11,
-            }}
+            className="stat-box"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}
           >
-            <span style={{ color: '#c084fc', fontWeight: 700 }}>
-              INNOVATION {opsPct >= 99.5 ? '(GENERATING!)' : '(FILL OPS TO EARN)'}
+            <span style={{ fontWeight: 700 }}>
+              INNOVATION{' '}
+              <span style={{ fontWeight: 400, color: '#59554d' }}>
+                {opsPct >= 99.5 ? '(ACTIVE)' : '(FILL OPS)'}
+              </span>
             </span>
-            <strong style={{ color: '#facc15' }}>{Math.floor(s.innovation)}</strong>
+            <strong style={{ color: '#c8372d' }}>{Math.floor(s.innovation)}</strong>
           </div>
         )}
       </div>
 
-      {/* QUANTUM PHOTONIC COMPUTING (ACTIVE PHASE-TIMING MINI-GAME!) */}
+      {/* QUANTUM PHOTONIC COMPUTING */}
       {s.quantumUnlocked && (
-        <div className="pixel-panel" style={{ borderColor: '#38bdf8' }}>
-          <div className="pixel-title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#38bdf8' }}>
-              <Atom size={13} /> QUANTUM COMPUTING
-            </span>
-            <span style={{ color: '#facc15' }}>{s.quantumChips}/10 CHIPS</span>
+        <div className="form-sheet">
+          <div className="form-header">
+            <span>QUANTUM COMPUTING</span>
+            <span>{s.quantumChips}/10 CHIPS</span>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(10, 1fr)',
-              gap: 4,
-              marginBottom: 8,
-            }}
-          >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 4, marginBottom: 10 }}>
             {Array.from({ length: 10 }, (_, idx) => {
               const active = idx < s.quantumChips;
               const phase = active ? chipPhases[idx] : 0;
-              const opacity = active ? Math.max(0.15, Math.abs(phase)) : 0.1;
+              const opacity = active ? Math.max(0.12, Math.abs(phase)) : 0.08;
               const bg = !active
-                ? '#1e293b'
+                ? '#eae5da'
                 : phase >= 0
-                  ? `rgba(52, 211, 153, ${opacity})`
-                  : `rgba(248, 113, 113, ${opacity})`;
+                  ? `rgba(22, 101, 52, ${opacity})`
+                  : `rgba(200, 55, 45, ${opacity})`;
               return (
                 <div
                   key={idx}
                   style={{
-                    height: 22,
-                    borderRadius: 2,
-                    border: `1px solid ${active ? '#60a5fa' : '#1e293b'}`,
+                    height: 20,
+                    border: '1px solid #141414',
                     background: bg,
                   }}
                 />
@@ -175,10 +151,10 @@ export function SubGamesPanel({ s, sync }: Props) {
             })}
           </div>
 
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 6 }}>
             <button
               className="mini-btn"
-              style={{ flex: 1, borderColor: '#34d399', color: '#34d399', padding: '6px 8px' }}
+              style={{ flex: 1 }}
               onClick={() => {
                 const delta = runQuantumCompute(s);
                 setLastQuantum(delta);
@@ -188,7 +164,6 @@ export function SubGamesPanel({ s, sync }: Props) {
             >
               COMPUTE {lastQuantum !== null ? `(${lastQuantum >= 0 ? '+' : ''}${lastQuantum})` : ''}
             </button>
-
             <button
               className="mini-btn"
               disabled={s.quantumChips >= 10 || s.funds < chipCost}
@@ -203,32 +178,28 @@ export function SubGamesPanel({ s, sync }: Props) {
               +CHIP ({formatMoney(chipCost)})
             </button>
           </div>
-          <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 5 }}>
-            Click COMPUTE when chips glow bright green to harvest Ops bursts past Max Memory!
+          <div style={{ fontSize: 10, color: '#59554d', marginTop: 6 }}>
+            Click COMPUTE when chips turn dark green to burst Ops past Max Memory.
           </div>
         </div>
       )}
 
       {/* SUB-GAME 1: TREASURY INVESTMENT ENGINE */}
       {s.investUnlocked && (
-        <div className="pixel-panel" style={{ borderColor: '#10b981' }}>
-          <div className="pixel-title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#34d399' }}>
-              <TrendingUp size={13} /> TREASURY INVEST ENGINE
-            </span>
-            <span style={{ color: '#facc15' }}>LVL {s.investLevel}</span>
+        <div className="form-sheet">
+          <div className="form-header">
+            <span>TREASURY INVESTMENT DESK</span>
+            <span>LVL {s.investLevel}</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
             <div className="stat-box">
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>CASH IN DESK</div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#34d399' }}>{formatMoney(s.investCash)}</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>CASH</div>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>{formatMoney(s.investCash)}</div>
             </div>
             <div className="stat-box">
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>STOCKS VALUE</div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#38bdf8' }}>
-                {formatMoney(getPortfolioValue(s))}
-              </div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>PORTFOLIO</div>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>{formatMoney(getPortfolioValue(s))}</div>
             </div>
           </div>
 
@@ -266,7 +237,6 @@ export function SubGamesPanel({ s, sync }: Props) {
             </button>
           </div>
 
-          {/* Risk Profile Selector */}
           <div style={{ display: 'flex', gap: 5, marginBottom: 8 }}>
             {(['LOW', 'MED', 'HIGH'] as RiskMode[]).map((rm) => (
               <button
@@ -274,33 +244,29 @@ export function SubGamesPanel({ s, sync }: Props) {
                 className="mini-btn"
                 style={{
                   flex: 1,
-                  borderColor: s.investRisk === rm ? '#facc15' : '#2b3c68',
-                  color: s.investRisk === rm ? '#facc15' : '#94a3b8',
+                  background: s.investRisk === rm ? '#141414' : '#faf8f3',
+                  color: s.investRisk === rm ? '#faf8f3' : '#141414',
                 }}
                 onClick={() => {
                   s.investRisk = rm;
                   sync();
                 }}
               >
-                {rm} RISK
+                {rm}
               </button>
             ))}
           </div>
 
-          {/* Live Ticker Table */}
-          <div style={{ background: '#050914', border: '1px solid #1e2d54', padding: 6, marginBottom: 8, fontSize: 10.5 }}>
+          <div className="stat-box" style={{ marginBottom: 8, fontSize: 11 }}>
             {s.stocks.map((st) => (
-              <div
-                key={st.symbol}
-                style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 2px' }}
-              >
-                <span style={{ fontWeight: 800, color: '#e2e8f0' }}>{st.symbol}</span>
+              <div key={st.symbol} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+                <strong>{st.symbol}</strong>
                 <span>${st.price.toFixed(1)}</span>
-                <span style={{ color: st.delta >= 0 ? '#34d399' : '#f87171', width: 48, textAlign: 'right' }}>
+                <span style={{ color: st.delta >= 0 ? '#166534' : '#c8372d', width: 48, textAlign: 'right' }}>
                   {st.delta >= 0 ? '+' : ''}
                   {st.delta}%
                 </span>
-                <span style={{ color: '#94a3b8', width: 42, textAlign: 'right' }}>x{st.shares}</span>
+                <span style={{ color: '#59554d', width: 40, textAlign: 'right' }}>x{st.shares}</span>
               </div>
             ))}
           </div>
@@ -313,13 +279,13 @@ export function SubGamesPanel({ s, sync }: Props) {
               s.yomi -= algoUpgradeCost;
               s.investLevel += 1;
               clickerSfx.project();
-              addLog(s, `Treasury Algo Engine upgraded to Level ${s.investLevel}!`, 'good');
+              addLog(s, `Treasury Algo Engine upgraded to Level ${s.investLevel}.`, 'good');
               sync();
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700 }}>
               <span>Upgrade Algo Edge (Lvl {s.investLevel + 1})</span>
-              <span style={{ color: '#c084fc' }}>{formatNum(algoUpgradeCost)} Yomi</span>
+              <span>{formatNum(algoUpgradeCost)} Yomi</span>
             </div>
           </button>
         </div>
@@ -327,15 +293,13 @@ export function SubGamesPanel({ s, sync }: Props) {
 
       {/* SUB-GAME 2: STRATEGIC MODELING (PRISONER'S DILEMMA -> YOMI) */}
       {s.strategyUnlocked && (
-        <div className="pixel-panel" style={{ borderColor: '#c084fc' }}>
-          <div className="pixel-title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#c084fc' }}>
-              <Brain size={13} /> STRATEGIC MODELING
-            </span>
-            <span style={{ color: '#facc15' }}>YOMI: {formatNum(s.yomi)}</span>
+        <div className="form-sheet">
+          <div className="form-header">
+            <span>STRATEGIC MODELING</span>
+            <span style={{ color: '#c8372d' }}>YOMI {formatNum(s.yomi)}</span>
           </div>
 
-          <div style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
             <select
               value={s.selectedStrategy}
               onChange={(e) => {
@@ -344,12 +308,13 @@ export function SubGamesPanel({ s, sync }: Props) {
               }}
               style={{
                 flex: 1,
-                background: '#060a17',
-                color: '#f8fafc',
-                border: '2px solid #334c82',
+                background: '#faf8f3',
+                color: '#141414',
+                border: '1.5px solid #141414',
                 padding: '5px 6px',
-                fontFamily: 'JetBrains Mono',
+                fontFamily: 'IBM Plex Mono',
                 fontSize: 11,
+                fontWeight: 600,
               }}
             >
               {s.unlockedStrategies.map((st) => (
@@ -368,38 +333,29 @@ export function SubGamesPanel({ s, sync }: Props) {
                 sync();
               }}
             >
-              {s.autoTournament ? 'AUTO ON' : 'RUN (600 OPS)'}
+              {s.autoTournament ? 'AUTO' : 'RUN (600)'}
             </button>
           </div>
 
           {s.lastTournament ? (
-            <div style={{ fontSize: 10.5 }}>
-              {/* 2x2 Payoff Matrix */}
+            <div style={{ fontSize: 11 }}>
               <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 4,
-                  background: '#050914',
-                  padding: 6,
-                  border: '1px solid #2a3a66',
-                  marginBottom: 6,
-                  textAlign: 'center',
-                }}
+                className="stat-box"
+                style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, marginBottom: 6, textAlign: 'center' }}
               >
-                <div>COOP/COOP: <strong style={{ color: '#34d399' }}>{s.lastTournament.payoffCC}</strong></div>
-                <div>COOP/DEF: <strong style={{ color: '#f87171' }}>{s.lastTournament.payoffCD}</strong></div>
-                <div>DEF/COOP: <strong style={{ color: '#facc15' }}>{s.lastTournament.payoffDC}</strong></div>
-                <div>DEF/DEF: <strong style={{ color: '#94a3b8' }}>{s.lastTournament.payoffDD}</strong></div>
+                <div>C/C: <strong>{s.lastTournament.payoffCC}</strong></div>
+                <div>C/D: <strong>{s.lastTournament.payoffCD}</strong></div>
+                <div>D/C: <strong>{s.lastTournament.payoffDC}</strong></div>
+                <div>D/D: <strong>{s.lastTournament.payoffDD}</strong></div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#e9d5ff' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Winner: <strong>{STRAT_LABELS[s.lastTournament.winner]}</strong></span>
-                <span style={{ color: '#facc15', fontWeight: 800 }}>+{s.lastTournament.yomiWon} Yomi</span>
+                <strong style={{ color: '#166534' }}>+{s.lastTournament.yomiWon} Yomi</strong>
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
-              Pick a game-theory strategy &amp; run a Prisoner&apos;s Dilemma tournament to generate Yomi.
+            <div style={{ fontSize: 11, color: '#59554d' }}>
+              Select a Prisoner&apos;s Dilemma strategy and run a tournament to generate Yomi.
             </div>
           )}
         </div>

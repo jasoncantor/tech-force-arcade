@@ -1,14 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  ArrowLeft,
-  Code2,
-  Cpu,
-  ExternalLink,
-  Gamepad2,
-  GitPullRequest,
-  Play,
-  Terminal,
-} from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { CARTRIDGE_REGISTRY } from './registry';
 import { TECHFORCE_APPLY_URL } from '../packages/arcade-sdk';
 import PaperworkGame from './games/paperwork/PaperworkGame';
@@ -41,14 +32,14 @@ export function App() {
   };
 
   if (route === '/paperwork' || route === '/deficit-zero') {
-    const activeTitle = route === '/paperwork' ? 'UNIVERSAL PAPERWORK' : 'DEFICIT ZERO';
+    const activeTitle = route === '/paperwork' ? 'FORM TF-01 // UNIVERSAL PAPERWORK' : 'FORM TF-02 // DEFICIT ZERO';
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <nav
           style={{
-            background: '#040712',
-            borderBottom: '2px solid #1e2d54',
-            padding: '7px 14px',
+            background: '#faf8f3',
+            borderBottom: '1.5px solid #141414',
+            padding: '8px 18px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -58,19 +49,19 @@ export function App() {
         >
           <button
             className="mini-btn"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderColor: '#38bdf8' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             onClick={() => navigate('/')}
           >
-            <ArrowLeft size={13} /> TECH FORCE ARCADE
+            <ArrowLeft size={13} /> ARCADE INDEX
           </button>
 
-          <span className="font-pixel" style={{ fontSize: 9, color: '#facc15' }}>
-            CARTRIDGE: {activeTitle}
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: '#59554d' }}>
+            {activeTitle}
           </span>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <button className="mini-btn" onClick={() => navigate('/submit')}>
-              + SUBMIT GAME
+              SUBMIT CARTRIDGE
             </button>
             <a
               href={TECHFORCE_APPLY_URL}
@@ -78,15 +69,15 @@ export function App() {
               rel="noreferrer"
               style={{
                 fontSize: 11,
-                fontWeight: 800,
-                color: '#34d399',
+                fontWeight: 700,
+                color: '#c8372d',
                 textDecoration: 'none',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 4,
+                gap: 3,
               }}
             >
-              APPLY <ExternalLink size={12} />
+              TECHFORCE.GOV <ArrowUpRight size={13} />
             </a>
           </div>
         </nav>
@@ -99,153 +90,128 @@ export function App() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', padding: '18px 20px 44px', maxWidth: 1180, margin: '0 auto' }}>
-      {/* ARCADE HEADER */}
+    <div style={{ minHeight: '100vh', padding: '24px 24px 56px', maxWidth: 1120, margin: '0 auto' }}>
+      {/* EDITORIAL MASTHEAD */}
       <header
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 14,
+          alignItems: 'flex-end',
+          gap: 16,
           flexWrap: 'wrap',
-          paddingBottom: 16,
-          borderBottom: '2px solid #1e2d54',
-          marginBottom: 22,
+          paddingBottom: 14,
+          borderBottom: '2px solid #141414',
+          marginBottom: 28,
         }}
       >
-        <div
-          style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}
-          onClick={() => navigate('/')}
-        >
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              background: 'linear-gradient(180deg, #2563eb, #1e3a8a)',
-              border: '2px solid #60a5fa',
-              borderRadius: 4,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Gamepad2 size={22} color="#facc15" />
+        <div style={{ cursor: 'pointer' }} onClick={() => navigate('/')}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: '#c8372d', letterSpacing: '0.1em' }}>
+            U.S. TECH FORCE // PUBLIC SOFTWARE CATALOG
           </div>
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 800, color: '#facc15', letterSpacing: '0.12em' }}>
-              OPEN-SOURCE CIVIC TECH ECOSYSTEM
-            </div>
-            <h1 className="font-pixel" style={{ fontSize: 16, color: '#f8fafc', marginTop: 2 }}>
-              TECH FORCE <span style={{ color: '#38bdf8' }}>ARCADE</span>
-            </h1>
-          </div>
+          <h1 className="font-display" style={{ fontSize: 28, fontWeight: 700, color: '#141414', marginTop: 2 }}>
+            Tech Force Arcade
+          </h1>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <nav style={{ display: 'flex', gap: 18, alignItems: 'center', fontSize: 12, fontWeight: 600 }}>
           <button
-            className="mini-btn"
-            style={{ borderColor: route === '/' ? '#38bdf8' : '#334c82', padding: '7px 11px' }}
             onClick={() => navigate('/')}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              fontSize: 12,
+              fontWeight: 700,
+              color: route === '/' ? '#141414' : '#59554d',
+              borderBottom: route === '/' ? '2px solid #c8372d' : '2px solid transparent',
+              paddingBottom: 2,
+            }}
           >
-            CARTRIDGES ({CARTRIDGE_REGISTRY.length})
+            Games ({CARTRIDGE_REGISTRY.length})
           </button>
           <button
-            className="mini-btn"
-            style={{
-              borderColor: route === '/submit' ? '#facc15' : '#334c82',
-              color: route === '/submit' ? '#facc15' : '#f8fafc',
-              padding: '7px 11px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
             onClick={() => navigate('/submit')}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              fontSize: 12,
+              fontWeight: 700,
+              color: route === '/submit' ? '#141414' : '#59554d',
+              borderBottom: route === '/submit' ? '2px solid #c8372d' : '2px solid transparent',
+              paddingBottom: 2,
+            }}
           >
-            <GitPullRequest size={13} /> BUILD &amp; SUBMIT A GAME
+            Submit Cartridge
           </button>
           <a
             href={TECHFORCE_APPLY_URL}
             target="_blank"
             rel="noreferrer"
-            className="mini-btn"
             style={{
-              borderColor: '#34d399',
-              color: '#34d399',
+              color: '#c8372d',
               textDecoration: 'none',
-              padding: '7px 11px',
+              fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 5,
+              gap: 3,
             }}
           >
-            TECHFORCE.GOV <ExternalLink size={12} />
+            techforce.gov <ArrowUpRight size={13} />
           </a>
-        </div>
+        </nav>
       </header>
 
       {route === '/' ? (
         <>
-          {/* HERO BANNER */}
+          {/* EDITORIAL INTRO */}
           <section
-            className="pixel-panel"
             style={{
-              marginBottom: 22,
-              padding: '22px 24px',
-              borderColor: '#38bdf8',
-              background: 'linear-gradient(135deg, rgba(16, 27, 58, 0.96), rgba(9, 14, 30, 0.96))',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 20,
-              flexWrap: 'wrap',
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1.5fr) minmax(240px, 0.7fr)',
+              gap: 24,
+              alignItems: 'end',
+              paddingBottom: 28,
+              borderBottom: '1px solid #c8c1b4',
+              marginBottom: 28,
             }}
           >
-            <div style={{ maxWidth: 680 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: '#34d399', marginBottom: 8 }}>
-                PLAY 16-BIT CIVIC TECH GAMES · OR SHIP YOUR OWN CARTRIDGE VIA PR
-              </div>
-              <h2 className="font-pixel" style={{ fontSize: 17, color: '#f8fafc', marginBottom: 10 }}>
-                MODERNIZE THE GOVERNMENT. THEN THE GALAXY.
+            <div>
+              <h2 className="font-display" style={{ fontSize: 38, fontWeight: 700, color: '#141414', marginBottom: 12 }}>
+                Browser games about modernizing the federal machine.
               </h2>
-              <p style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.55 }}>
-                An open-source 16-bit arcade built for engineers who want to tackle real-scale
-                federal infrastructure challenges. Play flagship games below, or fork a{' '}
-                <strong style={{ color: '#38bdf8' }}>TypeScript</strong> or{' '}
-                <strong style={{ color: '#fb923c' }}>Rust / WebAssembly</strong> cartridge template
-                and open a PR to publish your game here.
+              <p style={{ fontSize: 13.5, color: '#59554d', lineHeight: 1.65, maxWidth: 620 }}>
+                Play strategy and simulation games built around real infrastructure bottlenecks — or
+                contribute your own TypeScript or Rust/WASM cartridge via Pull Request.
               </p>
             </div>
-
-            <button
-              className="click-btn"
-              style={{ width: 'auto', padding: '14px 22px', fontSize: 11 }}
-              onClick={() => navigate('/paperwork')}
-            >
-              ▶ PLAY UNIVERSAL PAPERWORK
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button className="click-btn" onClick={() => navigate('/paperwork')}>
+                Play Universal Paperwork
+              </button>
+              <div style={{ fontSize: 11, color: '#59554d', textAlign: 'center' }}>
+                No sign-in · Auto-saves locally
+              </div>
+            </div>
           </section>
 
-          {/* 16-BIT CARTRIDGE WALL */}
+          {/* CLEAN 3-COLUMN CATALOG */}
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
-              gap: 18,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+              gap: 20,
             }}
           >
             {CARTRIDGE_REGISTRY.map((g, idx) => (
               <article
                 key={g.slug}
-                className="pixel-panel"
-                style={{
-                  padding: 0,
-                  overflow: 'hidden',
-                  borderColor: g.accentColor,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
+                className="form-sheet"
+                style={{ padding: 0, display: 'flex', flexDirection: 'column' }}
               >
-                <div style={{ position: 'relative', height: 180, overflow: 'hidden', background: '#040712' }}>
+                <div style={{ borderBottom: '1.5px solid #141414', height: 176, overflow: 'hidden', background: '#141414' }}>
                   <img
                     src={g.bannerImage}
                     alt={g.title}
@@ -253,151 +219,107 @@ export function App() {
                       width: '100%',
                       height: '100%',
                       objectFit: 'cover',
-                      imageRendering: 'pixelated',
+                      display: 'block',
                     }}
                   />
-                  <div className="crt-scanlines" style={{ position: 'absolute', inset: 0 }} />
-                  <span
-                    className="font-pixel"
-                    style={{
-                      position: 'absolute',
-                      top: 10,
-                      left: 10,
-                      fontSize: 8,
-                      background: 'rgba(5, 8, 20, 0.88)',
-                      border: `2px solid ${g.accentColor}`,
-                      color: '#facc15',
-                      padding: '4px 7px',
-                    }}
-                  >
-                    CARTRIDGE #0{idx + 1}
-                  </span>
                 </div>
 
                 <div style={{ padding: 16, display: 'flex', flexDirection: 'column', flex: 1 }}>
-                  <h3 className="font-pixel" style={{ fontSize: 13, color: '#f8fafc', marginBottom: 8 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#59554d',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <span>NO. 0{idx + 1}</span>
+                    <span>{g.tags[0]}</span>
+                  </div>
+
+                  <h3 className="font-display" style={{ fontSize: 21, fontWeight: 700, color: '#141414', marginBottom: 8 }}>
                     {g.title}
                   </h3>
-                  <p style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.5, marginBottom: 12, flex: 1 }}>
+                  <p style={{ fontSize: 12.5, color: '#59554d', lineHeight: 1.55, marginBottom: 18, flex: 1 }}>
                     {g.tagline}
                   </p>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-                    {g.tags.map((t) => (
-                      <span
-                        key={t}
-                        style={{
-                          fontSize: 9.5,
-                          fontWeight: 800,
-                          color: g.accentColor,
-                          background: '#060a17',
-                          border: '1px solid #2a3a66',
-                          padding: '3px 6px',
-                        }}
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
+
                   <button
-                    className="click-btn"
-                    style={{
-                      padding: '12px 14px',
-                      fontSize: 11,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                    }}
+                    className="buy-btn"
+                    style={{ textAlign: 'center', fontWeight: 700, fontSize: 12 }}
                     onClick={() => navigate(`/${g.slug}` as RoutePath)}
                   >
-                    <Play size={14} /> PLAY CARTRIDGE
+                    LAUNCH CARTRIDGE →
                   </button>
                 </div>
               </article>
             ))}
 
-            {/* OPEN COMMUNITY SLOT: INSERT YOUR CARTRIDGE (PR) */}
+            {/* OPEN CONTRIBUTOR SLOT */}
             <article
-              className="pixel-panel"
+              className="form-sheet"
               style={{
+                background: '#eae5da',
                 borderStyle: 'dashed',
-                borderColor: '#facc15',
-                background: 'rgba(250, 204, 21, 0.04)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                padding: 20,
+                padding: 18,
               }}
             >
               <div>
-                <div
-                  className="font-pixel"
-                  style={{ fontSize: 8.5, color: '#facc15', marginBottom: 12 }}
-                >
-                  CARTRIDGE #03 // OPEN SLOT
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#c8372d', marginBottom: 8 }}>
+                  NO. 03 · OPEN SLOT
                 </div>
-                <h3 className="font-pixel" style={{ fontSize: 13, color: '#fef08a', marginBottom: 10 }}>
-                  INSERT YOUR CARTRIDGE
+                <h3 className="font-display" style={{ fontSize: 21, fontWeight: 700, color: '#141414', marginBottom: 8 }}>
+                  Submit a Cartridge
                 </h3>
-                <p style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.55, marginBottom: 14 }}>
-                  Want your game live on Tech Force Arcade? Fork the repo, pick the{' '}
-                  <strong>TypeScript</strong> or <strong>Rust/WASM (Macroquad)</strong> starter
-                  template, add your <code>cartridge.json</code>, and open a Pull Request.
+                <p style={{ fontSize: 12.5, color: '#59554d', lineHeight: 1.6, marginBottom: 16 }}>
+                  Build a civic-tech game in TypeScript or Rust/WebAssembly (Macroquad), add a{' '}
+                  <code>cartridge.json</code>, and open a Pull Request to list it here.
                 </p>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16, fontSize: 11 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#38bdf8' }}>
-                    <Code2 size={14} /> <code>templates/typescript-cartridge/</code>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#fb923c' }}>
-                    <Cpu size={14} /> <code>templates/rust-wasm-cartridge/</code> (Macroquad)
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#34d399' }}>
-                    <Terminal size={14} /> <code>packages/arcade-sdk/</code> (Scores + CTA)
-                  </div>
+                <div style={{ fontSize: 11.5, color: '#141414', lineHeight: 1.8, borderTop: '1px solid #c8c1b4', paddingTop: 10 }}>
+                  <div>• <code>templates/typescript-cartridge</code></div>
+                  <div>• <code>templates/rust-wasm-cartridge</code></div>
+                  <div>• <code>packages/arcade-sdk</code></div>
                 </div>
               </div>
 
               <button
                 className="buy-btn"
-                style={{
-                  borderColor: '#facc15',
-                  color: '#fef08a',
-                  textAlign: 'center',
-                  fontWeight: 800,
-                  padding: '12px 14px',
-                }}
+                style={{ textAlign: 'center', fontWeight: 700, fontSize: 12, marginTop: 18 }}
                 onClick={() => navigate('/submit')}
               >
-                VIEW 5-MINUTE CARTRIDGE SPEC →
+                READ CARTRIDGE SPEC →
               </button>
             </article>
           </div>
         </>
       ) : (
-        /* CONTRIBUTOR / ECOSYSTEM SPEC PAGE (/submit) */
-        <section className="pixel-panel" style={{ borderColor: '#facc15', padding: 24 }}>
-          <div className="pixel-title" style={{ color: '#facc15' }}>
-            <span>TECH FORCE ARCADE // CONTRIBUTOR CARTRIDGE SPEC</span>
-            <span>TS + RUST/WASM</span>
+        /* CONTRIBUTOR SPEC (/submit) */
+        <section className="form-sheet" style={{ padding: 24 }}>
+          <div className="form-header">
+            <span>CONTRIBUTOR SPECIFICATION</span>
+            <span>TYPESCRIPT · RUST / WASM</span>
           </div>
 
-          <h2 className="font-pixel" style={{ fontSize: 15, color: '#f8fafc', marginBottom: 12 }}>
-            SHIP A CARTRIDGE IN 5 MINUTES
+          <h2 className="font-display" style={{ fontSize: 26, fontWeight: 700, marginBottom: 10 }}>
+            Publish a cartridge in 5 minutes
           </h2>
-          <p style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.6, marginBottom: 18 }}>
-            Every game in Tech Force Arcade is an isolated cartridge registered in{' '}
-            <code>src/registry.ts</code>. You get automatic routing, the retro arcade cabinet bar,
-            local high-score storage via <code>@techforce/arcade-sdk</code>, and the{' '}
-            <code>techforce.gov</code> recruiting CTA out of the box.
+          <p style={{ fontSize: 13, color: '#59554d', lineHeight: 1.65, marginBottom: 20, maxWidth: 720 }}>
+            Each game lives in its own folder and registers a manifest in <code>src/registry.ts</code>.
+            The host provides routing, high-score persistence via <code>packages/arcade-sdk</code>,
+            and the <code>techforce.gov</code> CTA.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16, marginBottom: 20 }}>
             <div className="stat-box" style={{ padding: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#38bdf8', marginBottom: 6 }}>
-                OPTION A: TYPESCRIPT / CANVAS / REACT
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#141414', marginBottom: 8 }}>
+                A. TYPESCRIPT / REACT / CANVAS
               </div>
-              <pre style={{ fontSize: 11, color: '#e2e8f0', overflowX: 'auto', lineHeight: 1.5 }}>
+              <pre style={{ fontSize: 11.5, color: '#141414', overflowX: 'auto', lineHeight: 1.55 }}>
 {`cp -r templates/typescript-cartridge \\
   src/games/my-game
 # Register in src/registry.ts
@@ -406,20 +328,19 @@ npm run dev`}
             </div>
 
             <div className="stat-box" style={{ padding: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#fb923c', marginBottom: 6 }}>
-                OPTION B: RUST → WEBASSEMBLY (MACROQUAD)
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#c8372d', marginBottom: 8 }}>
+                B. RUST → WEBASSEMBLY (MACROQUAD)
               </div>
-              <pre style={{ fontSize: 11, color: '#e2e8f0', overflowX: 'auto', lineHeight: 1.5 }}>
+              <pre style={{ fontSize: 11.5, color: '#141414', overflowX: 'auto', lineHeight: 1.55 }}>
 {`cd templates/rust-wasm-cartridge
 rustup target add wasm32-unknown-unknown
-cargo build --target wasm32-unknown-unknown --release
-# Drop .wasm in public/games/my-game/`}
+cargo build --target wasm32-unknown-unknown --release`}
               </pre>
             </div>
           </div>
 
           <button className="mini-btn" onClick={() => navigate('/')}>
-            ← BACK TO CARTRIDGES
+            ← BACK TO CATALOG
           </button>
         </section>
       )}

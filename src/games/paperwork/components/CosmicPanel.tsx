@@ -1,4 +1,3 @@
-import { Globe, Rocket, Shield, Swords, Zap } from 'lucide-react';
 import type { ClickerState } from '../game/engine';
 import {
   addLog,
@@ -42,41 +41,37 @@ export function CosmicPanel({ s, sync }: Props) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* ERA 2: EARTH MODERNIZATION, AI TOKENS & GIGAWATT GRID */}
       {s.era >= 2 && (
-        <div className="pixel-panel" style={{ borderColor: s.brownout ? '#f87171' : '#38bdf8' }}>
-          <div className="pixel-title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#38bdf8' }}>
-              <Zap size={13} /> AI COMPUTE &amp; EARTH GRID
-            </span>
-            <span style={{ color: s.brownout ? '#f87171' : '#34d399' }}>
-              {s.brownout ? 'BROWNOUT!' : `${s.gridDemandGW}/${s.gridCapacityGW} GW`}
+        <div className="form-sheet">
+          <div className="form-header">
+            <span>AI COMPUTE &amp; ENERGY GRID</span>
+            <span style={{ color: s.brownout ? '#c8372d' : '#166534' }}>
+              {s.brownout ? 'BROWNOUT' : `${s.gridDemandGW}/${s.gridCapacityGW} GW`}
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             <div className="stat-box">
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>TOKENS BANK</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#c084fc' }}>{formatNum(s.tokens)}</div>
-              <div style={{ fontSize: 9.5, color: '#a855f7' }}>+{formatNum(s.tokensPerSec)}/s</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>TOKENS</div>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>{formatNum(s.tokens)}</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>+{formatNum(s.tokensPerSec)}/s</div>
             </div>
             <div className="stat-box">
-              <div style={{ fontSize: 9.5, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <Globe size={10} /> EARTH MODERNIZED
-              </div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#34d399' }}>
+              <div style={{ fontSize: 10, color: '#59554d' }}>EARTH MODERNIZED</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: '#166534' }}>
                 {s.earthModernizedPct.toFixed(1)}%
               </div>
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>
+              <div style={{ fontSize: 10, color: '#59554d' }}>
                 {Math.floor((s.earthModernizedPct / 100) * 195)} / 195 Nations
               </div>
             </div>
           </div>
 
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#e9d5ff' }}>
-              <span>AI AUTONOMY SLIDER</span>
+          <div style={{ marginBottom: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 3 }}>
+              <span>AI AUTONOMY</span>
               <strong>{s.aiAutonomy}%</strong>
             </div>
             <input
@@ -88,7 +83,7 @@ export function CosmicPanel({ s, sync }: Props) {
                 s.aiAutonomy = Number(e.target.value);
                 sync();
               }}
-              style={{ width: '100%', accentColor: '#c084fc', cursor: 'pointer' }}
+              style={{ width: '100%', accentColor: '#141414', cursor: 'pointer' }}
             />
           </div>
 
@@ -106,7 +101,7 @@ export function CosmicPanel({ s, sync }: Props) {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
                 <span>H100 GPU Cluster ({s.gpuClusters})</span>
-                <span style={{ color: '#c084fc' }}>{formatMoney(gpuCost)}</span>
+                <span>{formatMoney(gpuCost)}</span>
               </div>
             </button>
 
@@ -119,13 +114,13 @@ export function CosmicPanel({ s, sync }: Props) {
                 s.smrReactors += 1;
                 s.gridCapacityGW += 35;
                 clickerSfx.buy();
-                addLog(s, `Nuclear SMR #${s.smrReactors} commissioned (+35 GW).`, 'good');
+                addLog(s, `Nuclear SMR #${s.smrReactors} online (+35 GW).`, 'good');
                 sync();
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
-                <span>Nuclear SMR (+35 GW) ({s.smrReactors})</span>
-                <span style={{ color: '#fb923c' }}>{formatMoney(smrCost)}</span>
+                <span>Nuclear SMR +35 GW ({s.smrReactors})</span>
+                <span>{formatMoney(smrCost)}</span>
               </div>
             </button>
 
@@ -143,8 +138,8 @@ export function CosmicPanel({ s, sync }: Props) {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
-                  <span>Tokamak Fusion (+250 GW) ({s.fusionPlants})</span>
-                  <span style={{ color: '#34d399' }}>{formatMoney(fusionCost)}</span>
+                  <span>Tokamak Fusion +250 GW ({s.fusionPlants})</span>
+                  <span>{formatMoney(fusionCost)}</span>
                 </div>
               </button>
             )}
@@ -152,41 +147,34 @@ export function CosmicPanel({ s, sync }: Props) {
         </div>
       )}
 
-      {/* ERA 3 & 4: VON NEUMANN TECH FORCE PROBES & ALIEN BUREAUCRACY */}
+      {/* ERA 3 & 4: VON NEUMANN PROBES */}
       {s.era >= 3 && (
-        <div className="pixel-panel" style={{ borderColor: '#facc15' }}>
-          <div className="pixel-title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#facc15' }}>
-              <Rocket size={13} /> VON NEUMANN PROBE DESIGN
-            </span>
-            <span style={{ color: '#38bdf8' }}>
-              TRUST {usedProbeTrust}/{s.probeTrust}
-            </span>
+        <div className="form-sheet">
+          <div className="form-header">
+            <span>VON NEUMANN PROBE DESIGN</span>
+            <span>TRUST {usedProbeTrust}/{s.probeTrust}</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             <div className="stat-box">
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>ACTIVE PROBES</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#facc15' }}>{formatNum(s.probes)}</div>
-              <div style={{ fontSize: 9, color: '#f87171' }}>Drifters: {formatNum(s.drifters)}</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>PROBES</div>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>{formatNum(s.probes)}</div>
+              <div style={{ fontSize: 10, color: '#c8372d' }}>Drifters: {formatNum(s.drifters)}</div>
             </div>
             <div className="stat-box">
-              <div style={{ fontSize: 9.5, color: '#94a3b8' }}>
-                {s.solarExploredPct < 100 ? 'SOLAR SYSTEM' : 'UNIVERSE (100B GALAXIES)'}
+              <div style={{ fontSize: 10, color: '#59554d' }}>
+                {s.solarExploredPct < 100 ? 'SOLAR SYSTEM' : 'UNIVERSE'}
               </div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#c084fc' }}>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>
                 {s.solarExploredPct < 100
                   ? `${s.solarExploredPct.toFixed(1)}%`
                   : `${s.universeExploredPct.toFixed(2)}%`}
               </div>
-              <div style={{ fontSize: 9, color: '#34d399' }}>
-                Alien Worlds: {s.alienPlanetsModernized}
-              </div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>Alien Worlds: {s.alienPlanetsModernized}</div>
             </div>
           </div>
 
-          {/* 6-Stat Probe Architecture Allocation (True Paperclips Phase 3!) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }}>
             {(
               [
                 ['probeSpeed', 'Warp Speed', s.probeSpeed],
@@ -199,22 +187,15 @@ export function CosmicPanel({ s, sync }: Props) {
             ).map(([key, label, val]) => (
               <div
                 key={key}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  background: '#060a17',
-                  padding: '4px 8px',
-                  border: '1px solid #1e2d54',
-                  fontSize: 11,
-                }}
+                className="stat-box"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 8px', fontSize: 11 }}
               >
                 <span>{label}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button className="mini-btn" disabled={val <= 0} onClick={() => adjustProbeStat(key, -1)}>
                     -
                   </button>
-                  <strong style={{ width: 18, textAlign: 'center', color: '#facc15' }}>{val}</strong>
+                  <strong style={{ width: 18, textAlign: 'center' }}>{val}</strong>
                   <button
                     className="mini-btn"
                     disabled={freeProbeTrust <= 0}
@@ -240,47 +221,30 @@ export function CosmicPanel({ s, sync }: Props) {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700 }}>
               <span>+1 Probe Trust ({s.probeTrust}/{s.probeMaxTrust})</span>
-              <span style={{ color: '#c084fc' }}>{formatNum(trustUpgradeYomi)} Yomi</span>
+              <span>{formatNum(trustUpgradeYomi)} Yomi</span>
             </div>
           </button>
         </div>
       )}
 
-      {/* LIVE ALIEN BUREAUCRACY ENCOUNTER CARD! */}
+      {/* LIVE ALIEN BUREAUCRACY ENCOUNTER */}
       {s.activeEncounter && (
-        <div
-          className="pixel-panel"
-          style={{
-            borderColor: '#f87171',
-            background: 'linear-gradient(180deg, rgba(127,29,29,0.28), rgba(12,19,38,0.95))',
-          }}
-        >
-          <div className="pixel-title" style={{ color: '#fca5a5' }}>
-            <span>ALIEN BUREAUCRACY INTERCEPT!</span>
-            <span>HP: {formatNum(s.activeEncounter.fleetPower)}</span>
+        <div className="form-sheet" style={{ borderLeft: '5px solid #c8372d' }}>
+          <div className="form-header" style={{ color: '#c8372d' }}>
+            <span>ALIEN BUREAUCRACY INTERCEPT</span>
+            <span>HP {formatNum(s.activeEncounter.fleetPower)}</span>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, marginBottom: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, marginBottom: 10, alignItems: 'center' }}>
             <img
               src="/assets/portrait-alien.png"
               alt={s.activeEncounter.name}
-              style={{
-                width: 68,
-                height: 68,
-                border: '2px solid #facc15',
-                borderRadius: 4,
-                imageRendering: 'pixelated',
-                flexShrink: 0,
-              }}
+              style={{ width: 64, height: 64, border: '1.5px solid #141414', flexShrink: 0 }}
             />
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#fde047' }}>
-                {s.activeEncounter.name}
-              </div>
-              <div style={{ fontSize: 9.5, color: '#38bdf8', marginBottom: 3 }}>
-                {s.activeEncounter.sector}
-              </div>
-              <div style={{ fontSize: 10.5, color: '#e2e8f0', fontStyle: 'italic', lineHeight: 1.3 }}>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>{s.activeEncounter.name}</div>
+              <div style={{ fontSize: 10, color: '#59554d', marginBottom: 4 }}>{s.activeEncounter.sector}</div>
+              <div style={{ fontSize: 11, fontStyle: 'italic', lineHeight: 1.35 }}>
                 {s.activeEncounter.quote}
               </div>
             </div>
@@ -289,7 +253,6 @@ export function CosmicPanel({ s, sync }: Props) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
             <button
               className="buy-btn"
-              style={{ borderColor: '#38bdf8' }}
               disabled={s.yomi < s.activeEncounter.yomiBribeCost}
               onClick={() => {
                 resolveAlienEncounter(s, 'YOMI');
@@ -297,27 +260,20 @@ export function CosmicPanel({ s, sync }: Props) {
                 sync();
               }}
             >
-              <div style={{ fontSize: 10.5, fontWeight: 800, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <Shield size={12} /> DIPLOMACY
-              </div>
-              <div style={{ fontSize: 9.5, color: '#c084fc' }}>
-                {formatNum(s.activeEncounter.yomiBribeCost)} Yomi
-              </div>
+              <div style={{ fontSize: 11, fontWeight: 700 }}>DIPLOMACY</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>{formatNum(s.activeEncounter.yomiBribeCost)} Yomi</div>
             </button>
 
             <button
               className="buy-btn"
-              style={{ borderColor: '#f87171' }}
               onClick={() => {
                 resolveAlienEncounter(s, 'COMBAT');
                 clickerSfx.click(10);
                 sync();
               }}
             >
-              <div style={{ fontSize: 10.5, fontWeight: 800, color: '#f87171', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <Swords size={12} /> API STRIKE
-              </div>
-              <div style={{ fontSize: 9.5, color: '#fca5a5' }}>Deploy Probe Fleet</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#c8372d' }}>API STRIKE</div>
+              <div style={{ fontSize: 10, color: '#59554d' }}>Deploy Probe Fleet</div>
             </button>
           </div>
         </div>

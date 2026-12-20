@@ -6,7 +6,6 @@ import {
   ExternalLink,
   Music,
   RotateCcw,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -39,7 +38,7 @@ interface FloatPop {
   text: string;
 }
 
-export function App() {
+export function PaperworkGame() {
   const initialLoaded = useRef(loadGame());
   const stateRef = useRef<ClickerState>(initialLoaded.current?.state ?? createInitialClickerState());
   const [offlineBanner, setOfflineBanner] = useState<OfflineReport | null>(
@@ -91,7 +90,7 @@ export function App() {
     if (s.ending !== 'NONE') return;
     const { forms, blocked } = clickProcessForm(s);
     if (blocked) {
-      addLog(s, 'OUT OF PAPER REAMS! Buy more paper in the Supply Market below.', 'warn');
+      addLog(s, 'OUT OF PAPER REAMS — Requisition more paper in the Supply Market below.', 'warn');
       sync();
       return;
     }
@@ -105,7 +104,7 @@ export function App() {
       ...prev.slice(-14),
       { id, x: x + (Math.random() - 0.5) * 26, y: y - 10, text: `+${formatNum(forms)} FORMS` },
     ]);
-    setTimeout(() => setPops((prev) => prev.filter((p) => p.id !== id)), 650);
+    setTimeout(() => setPops((prev) => prev.filter((p) => p.id !== id)), 600);
     sync();
   };
 
@@ -168,74 +167,73 @@ export function App() {
   const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
   return (
-    <div style={{ minHeight: '100vh', padding: '12px 16px 28px', maxWidth: 1280, margin: '0 auto' }}>
+    <div style={{ minHeight: '100vh', padding: '16px 20px 36px', maxWidth: 1220, margin: '0 auto' }}>
       {pops.map((p) => (
         <div key={p.id} className="float-pop" style={{ left: p.x, top: p.y }}>
           {p.text}
         </div>
       ))}
 
-      {/* TOP 16-BIT HEADER */}
+      {/* EDITORIAL FORM HEADER */}
       <header
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 10,
-          marginBottom: 10,
+          alignItems: 'flex-end',
+          gap: 12,
+          marginBottom: 12,
+          paddingBottom: 10,
+          borderBottom: '2px solid #141414',
           flexWrap: 'wrap',
         }}
       >
         <div>
-          <div style={{ fontSize: 10, fontWeight: 800, color: '#facc15', letterSpacing: '0.1em' }}>
-            U.S. TECH FORCE // 4-ERA STRATEGY INCREMENTAL
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: '#c8372d', letterSpacing: '0.1em' }}>
+            U.S. TECH FORCE // FORM TF-01
           </div>
-          <h1 className="font-pixel" style={{ fontSize: 16, color: '#f8fafc', marginTop: 2 }}>
-            UNIVERSAL <span style={{ color: '#38bdf8' }}>PAPERWORK</span>
+          <h1 className="font-display" style={{ fontSize: 26, fontWeight: 700, color: '#141414', marginTop: 1 }}>
+            Universal Paperwork
           </h1>
         </div>
 
-        {/* LED NATIONAL DEBT CLOCK (ERA 2+) */}
+        {/* NATIONAL DEBT LEDGER CLOCK (ERA 2+) */}
         {s.era >= 2 && (
           <div
             style={{
-              background: '#02040a',
-              border: `2px solid ${isSurplus ? '#34d399' : '#f87171'}`,
-              borderRadius: 4,
-              padding: '5px 12px',
-              boxShadow: `0 0 18px ${isSurplus ? 'rgba(52,211,153,0.32)' : 'rgba(248,113,113,0.28)'}`,
+              background: '#141414',
+              color: '#faf8f3',
+              padding: '6px 14px',
+              border: '1.5px solid #141414',
             }}
           >
-            <div style={{ fontSize: 9, fontWeight: 800, color: isSurplus ? '#34d399' : '#fca5a5', display: 'flex', justifyContent: 'space-between', gap: 14 }}>
+            <div style={{ fontSize: 9.5, fontWeight: 700, color: isSurplus ? '#86efac' : '#fca5a5', display: 'flex', justifyContent: 'space-between', gap: 16 }}>
               <span>NATIONAL DEBT CLOCK</span>
-              <span>{s.debtZeroed ? '★ ZEROED!' : isSurplus ? '▼ SURPLUS' : '▲ DEFICIT'}</span>
+              <span>{s.debtZeroed ? 'ZEROED' : isSurplus ? 'SURPLUS' : 'DEFICIT'}</span>
             </div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: isSurplus ? '#34d399' : '#f87171' }}>
+            <div style={{ fontSize: 18, fontWeight: 700 }}>
               ${Math.max(0, Math.round(s.debtTrillions * 1e12)).toLocaleString('en-US')}
             </div>
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 10.5, color: '#94a3b8' }}>RUN {timeStr}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11, color: '#59554d', marginRight: 4 }}>RUN {timeStr}</span>
           <button
             className="mini-btn"
             style={{
-              borderColor: bgmOn ? '#34d399' : '#334c82',
-              color: bgmOn ? '#34d399' : '#94a3b8',
+              background: bgmOn ? '#141414' : '#faf8f3',
+              color: bgmOn ? '#faf8f3' : '#141414',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
             }}
             onClick={() => setBgmOn(clickerSfx.toggleBgm(s.era))}
-            title="Toggle 4-Era 16-Bit Chiptune BGM"
           >
             <Music size={12} /> {bgmOn ? 'BGM ON' : 'BGM'}
           </button>
           <button
             className="mini-btn"
             onClick={() => downloadDossierPng(s, timeStr)}
-            title="Download Pixel-Art Run Dossier PNG"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
           >
             <Download size={12} /> PNG
@@ -261,28 +259,21 @@ export function App() {
           >
             <RotateCcw size={13} />
           </button>
-          <a
-            href="https://techforce.gov/"
-            target="_blank"
-            rel="noreferrer"
-            style={{ fontSize: 11, fontWeight: 700, color: '#38bdf8', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-          >
-            techforce.gov <ExternalLink size={12} />
-          </a>
         </div>
       </header>
 
-      {/* LIVE TERMINAL LOG */}
+      {/* PAPERCLIPS-STYLE TELETYPE LOG */}
       <div
-        className="pixel-panel"
+        className="form-sheet"
         style={{
           padding: '8px 12px',
-          marginBottom: 10,
-          borderLeft: '4px solid #38bdf8',
-          minHeight: 64,
+          marginBottom: 12,
+          borderLeft: '5px solid #141414',
+          minHeight: 62,
           display: 'flex',
           flexDirection: 'column',
           gap: 2,
+          background: '#eae5da',
         }}
       >
         {s.logs.slice(0, 3).map((entry, idx) => (
@@ -293,15 +284,11 @@ export function App() {
               fontWeight: idx === 0 ? 700 : 400,
               opacity: idx === 0 ? 1 : idx === 1 ? 0.65 : 0.38,
               color:
-                entry.tone === 'good'
-                  ? '#34d399'
-                  : entry.tone === 'warn'
-                    ? '#facc15'
-                    : entry.tone === 'ai'
-                      ? '#c084fc'
-                      : entry.tone === 'alien'
-                        ? '#f87171'
-                        : '#e2e8f0',
+                entry.tone === 'warn' || entry.tone === 'alien'
+                  ? '#c8372d'
+                  : entry.tone === 'good'
+                    ? '#166534'
+                    : '#141414',
             }}
           >
             &gt; {entry.text}
@@ -309,13 +296,13 @@ export function App() {
         ))}
       </div>
 
-      {/* OFFLINE PROGRESS WELCOME-BACK BANNER */}
+      {/* OFFLINE PROGRESS BANNER */}
       {offlineBanner && (
         <div
-          className="pixel-panel"
+          className="form-sheet"
           style={{
-            marginBottom: 10,
-            borderColor: '#34d399',
+            marginBottom: 12,
+            borderLeft: '5px solid #166534',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -323,74 +310,64 @@ export function App() {
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ fontSize: 11.5, color: '#a7f3d0' }}>
-            <strong>OFFLINE PROGRESS ({Math.floor(offlineBanner.awaySec / 60)}m {offlineBanner.awaySec % 60}s away):</strong>{' '}
+          <div style={{ fontSize: 11.5 }}>
+            <strong>OFFLINE PROGRESS ({Math.floor(offlineBanner.awaySec / 60)}m {offlineBanner.awaySec % 60}s):</strong>{' '}
             +{formatNum(offlineBanner.formsGained)} Forms · +{formatMoney(offlineBanner.fundsGained)}
-            {offlineBanner.tokensGained > 0 ? ` · +${formatNum(offlineBanner.tokensGained)} Tokens` : ''}
-            {offlineBanner.probesGained > 0 ? ` · +${formatNum(offlineBanner.probesGained)} Probes` : ''}
           </div>
           <button className="mini-btn" onClick={() => setOfflineBanner(null)}>
-            CLAIM
+            DISMISS
           </button>
         </div>
       )}
 
-      {/* LIVE 16-BIT PIXEL-ART ERA VIEWPORT */}
+      {/* FRAMED ERA VIEWPORT */}
       <EraViewport stateRef={stateRef} />
 
-      {/* 3-COLUMN STRATEGIC COMMAND GRID */}
+      {/* 3-COLUMN LEDGER WORKSPACE */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 12,
+          gap: 14,
           alignItems: 'start',
         }}
       >
-        {/* COLUMN 1: CORE OPERATIONS, PRICING/DEMAND, SUPPLY & AUTOMATION */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="pixel-panel">
-            <div className="pixel-title">
+        {/* COLUMN 1: OPERATIONS, PRICING & AUTOMATION */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="form-sheet">
+            <div className="form-header">
               <span>FEDERAL OPERATIONS</span>
-              <span style={{ color: '#38bdf8' }}>{formatNum(fps)}/sec</span>
+              <span>{formatNum(fps)} / SEC</span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
               <div className="stat-box">
-                <div style={{ fontSize: 9.5, color: '#94a3b8' }}>FORMS MODERNIZED</div>
-                <div style={{ fontSize: 19, fontWeight: 800, color: '#f8fafc' }}>{formatNum(s.totalForms)}</div>
+                <div style={{ fontSize: 10, color: '#59554d' }}>FORMS PROCESSED</div>
+                <div style={{ fontSize: 20, fontWeight: 700 }}>{formatNum(s.totalForms)}</div>
               </div>
               <div className="stat-box">
-                <div style={{ fontSize: 9.5, color: '#94a3b8' }}>TREASURY FUNDS</div>
-                <div style={{ fontSize: 19, fontWeight: 800, color: '#34d399' }}>{formatMoney(s.funds)}</div>
+                <div style={{ fontSize: 10, color: '#59554d' }}>TREASURY FUNDS</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: '#166534' }}>{formatMoney(s.funds)}</div>
               </div>
             </div>
 
             <button className="click-btn" onClick={handleMainClick}>
-              PROCESS PAPERWORK
-              <div style={{ fontFamily: 'JetBrains Mono', fontSize: 11, fontWeight: 700, opacity: 0.9, marginTop: 4 }}>
-                +{formatNum(Math.floor(s.formsPerClick * s.clickMult * s.prestigeMult))} Forms / click
+              Process Paperwork
+              <div style={{ fontFamily: 'IBM Plex Mono', fontSize: 11, fontWeight: 500, opacity: 0.85, marginTop: 2 }}>
+                +{formatNum(Math.floor(s.formsPerClick * s.clickMult * s.prestigeMult))} forms / click
               </div>
             </button>
 
-            {/* PAPERCLIPS-STYLE PRICING & DEMAND ECONOMICS */}
-            <div
-              style={{
-                marginTop: 10,
-                padding: 8,
-                background: '#060a17',
-                border: '2px solid #1b284a',
-                borderRadius: 4,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, marginBottom: 6 }}>
-                <span>Cleared Backlog: <strong style={{ color: '#facc15' }}>{formatNum(s.backlogCleared)}</strong></span>
-                <span>Demand: <strong style={{ color: '#38bdf8' }}>{s.demandPct}%</strong></span>
+            {/* PRICING & DEMAND */}
+            <div className="stat-box" style={{ marginTop: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 8 }}>
+                <span>Backlog: <strong>{formatNum(s.backlogCleared)}</strong></span>
+                <span>Demand: <strong>{s.demandPct}%</strong></span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: 10.5, color: '#cbd5e1' }}>
-                  Processing Fee: <strong style={{ color: '#34d399' }}>${s.feePerForm.toFixed(2)}</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ fontSize: 11 }}>
+                  Fee / Form: <strong>${s.feePerForm.toFixed(2)}</strong>
                 </span>
                 <div style={{ display: 'flex', gap: 5 }}>
                   <button
@@ -429,30 +406,28 @@ export function App() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700 }}>
                   <span>Public Outreach (Lvl {s.marketingLevel})</span>
-                  <span style={{ color: '#facc15' }}>{formatMoney(marketingCost)}</span>
+                  <span>{formatMoney(marketingCost)}</span>
                 </div>
               </button>
             </div>
 
-            {/* PAPER REAM SUPPLY MARKET (UNTIL PAPERLESS CLOUD!) */}
+            {/* PAPER REAM SUPPLY */}
             {!s.paperlessCloud && (
               <div
+                className="stat-box"
                 style={{
                   marginTop: 8,
-                  padding: 8,
-                  background: '#060a17',
-                  border: `2px solid ${s.paperReams < 120 ? '#f87171' : '#1b284a'}`,
-                  borderRadius: 4,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  borderColor: s.paperReams < 120 ? '#c8372d' : '#c8c1b4',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: 9.5, color: s.paperReams < 120 ? '#f87171' : '#94a3b8' }}>
+                  <div style={{ fontSize: 10, color: s.paperReams < 120 ? '#c8372d' : '#59554d' }}>
                     PAPER REAMS {s.autoPaperBuyer ? '(AUTO)' : ''}
                   </div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: s.paperReams < 120 ? '#f87171' : '#f8fafc' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: s.paperReams < 120 ? '#c8372d' : '#141414' }}>
                     {formatNum(s.paperReams)} sheets
                   </div>
                 </div>
@@ -473,12 +448,12 @@ export function App() {
             )}
           </div>
 
-          {/* AUTOMATION PRODUCERS */}
+          {/* AUTOMATION STACK */}
           {s.totalFundsEarned >= 6 && (
-            <div className="pixel-panel">
-              <div className="pixel-title">
+            <div className="form-sheet">
+              <div className="form-header">
                 <span>AUTOMATION STACK</span>
-                <span style={{ color: '#facc15' }}>x{s.autoMult.toFixed(1)}</span>
+                <span>x{s.autoMult.toFixed(1)}</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -489,9 +464,9 @@ export function App() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
                     <span>Auto-Filer Intern ({s.interns})</span>
-                    <span style={{ color: '#facc15' }}>{formatMoney(internCost)}</span>
+                    <span>{formatMoney(internCost)}</span>
                   </div>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>+{(1.6 * s.autoMult).toFixed(1)} forms/s</div>
+                  <div style={{ fontSize: 10, color: '#59554d' }}>+{(1.6 * s.autoMult).toFixed(1)} forms/s</div>
                 </button>
 
                 {s.totalFundsEarned >= 45 && (
@@ -502,9 +477,9 @@ export function App() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
                       <span>Tech Force SWE Fellow ({s.sweFellows})</span>
-                      <span style={{ color: '#facc15' }}>{formatMoney(sweCost)}</span>
+                      <span>{formatMoney(sweCost)}</span>
                     </div>
-                    <div style={{ fontSize: 10, color: '#94a3b8' }}>+{formatNum(12 * s.autoMult)} forms/s</div>
+                    <div style={{ fontSize: 10, color: '#59554d' }}>+{formatNum(12 * s.autoMult)} forms/s</div>
                   </button>
                 )}
 
@@ -516,9 +491,9 @@ export function App() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
                       <span>COBOL-to-Cloud Pipeline ({s.cloudPipelines})</span>
-                      <span style={{ color: '#facc15' }}>{formatMoney(cloudCost)}</span>
+                      <span>{formatMoney(cloudCost)}</span>
                     </div>
-                    <div style={{ fontSize: 10, color: '#94a3b8' }}>+{formatNum(85 * s.autoMult)} forms/s</div>
+                    <div style={{ fontSize: 10, color: '#59554d' }}>+{formatNum(85 * s.autoMult)} forms/s</div>
                   </button>
                 )}
 
@@ -526,13 +501,13 @@ export function App() {
                   <button
                     className="buy-btn"
                     disabled={s.funds < swarmCost}
-                    onClick={() => buyProducer('agentSwarms', swarmCost, 'Agentic Bureaucrat Swarm')}
+                    onClick={() => buyProducer('agentSwarms', swarmCost, 'Agentic Swarm')}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700 }}>
                       <span>Agentic Swarm ({s.agentSwarms})</span>
-                      <span style={{ color: '#facc15' }}>{formatMoney(swarmCost)}</span>
+                      <span>{formatMoney(swarmCost)}</span>
                     </div>
-                    <div style={{ fontSize: 10, color: '#94a3b8' }}>+{formatNum(650 * s.autoMult)} forms/s</div>
+                    <div style={{ fontSize: 10, color: '#59554d' }}>+{formatNum(650 * s.autoMult)} forms/s</div>
                   </button>
                 )}
               </div>
@@ -540,27 +515,23 @@ export function App() {
           )}
         </div>
 
-        {/* COLUMN 2: COMPUTE/TRUST + INVESTMENT ENGINE + STRATEGIC MODELING */}
+        {/* COLUMN 2: COMPUTE, QUANTUM, INVESTMENT DESK & STRATEGIC MODELING */}
         <SubGamesPanel s={s} sync={sync} />
 
-        {/* COLUMN 3: ERA 2/3/4 COSMIC PANELS + MODERNIZATION PROJECTS */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {/* COLUMN 3: ERA 2/3/4 COSMIC PANELS + PROJECTS */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <CosmicPanel s={s} sync={sync} />
 
-          <div className="pixel-panel">
-            <div className="pixel-title">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Sparkles size={13} color="#facc15" /> PROJECTS &amp; REFORMS
-              </span>
-              <span>
-                {s.completedProjects.length}/{PROJECTS.length}
-              </span>
+          <div className="form-sheet">
+            <div className="form-header">
+              <span>PROJECTS &amp; REFORMS</span>
+              <span>{s.completedProjects.length}/{PROJECTS.length}</span>
             </div>
 
             {availableProjects.length === 0 ? (
-              <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.5 }}>
-                Scale Forms, allocate Trust to Memory &amp; Processors, and fill Ops to unlock new
-                reforms, sub-games, and galactic eras.
+              <div style={{ fontSize: 11.5, color: '#59554d', lineHeight: 1.55 }}>
+                Process forms, allocate Trust between Processors and Memory, and fill Ops to unlock
+                reforms, sub-games, and cosmic eras.
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -586,27 +557,20 @@ export function App() {
                       disabled={!canAfford}
                       onClick={() => runProject(p.id)}
                     >
-                      <div style={{ display: 'flex', gap: 9, alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         {p.portrait && (
                           <img
                             src={p.portrait}
                             alt={p.title}
-                            style={{
-                              width: 46,
-                              height: 46,
-                              borderRadius: 3,
-                              border: '2px solid #facc15',
-                              imageRendering: 'pixelated',
-                              flexShrink: 0,
-                            }}
+                            style={{ width: 44, height: 44, border: '1.5px solid #141414', flexShrink: 0 }}
                           />
                         )}
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#fef08a' }}>{p.title}</div>
-                          <div style={{ fontSize: 10, color: '#e2e8f0', margin: '3px 0 4px', lineHeight: 1.3 }}>
+                          <div style={{ fontSize: 12, fontWeight: 700 }}>{p.title}</div>
+                          <div style={{ fontSize: 10.5, color: '#59554d', margin: '3px 0 4px', lineHeight: 1.35 }}>
                             {p.desc}
                           </div>
-                          <div style={{ fontSize: 10, fontWeight: 800, color: '#38bdf8' }}>
+                          <div style={{ fontSize: 10.5, fontWeight: 700, color: '#c8372d' }}>
                             {costs.join(' · ')}
                           </div>
                         </div>
@@ -627,40 +591,29 @@ export function App() {
             position: 'fixed',
             inset: 0,
             zIndex: 75,
-            background: 'rgba(4, 7, 18, 0.84)',
-            backdropFilter: 'blur(4px)',
+            background: 'rgba(20, 20, 20, 0.72)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: 18,
           }}
         >
-          <div
-            className="pixel-panel"
-            style={{ maxWidth: 560, width: '100%', borderColor: '#facc15', padding: 20 }}
-          >
-            <div className="pixel-title" style={{ color: '#facc15' }}>
-              <span>LIVE ERA {s.era} CRISIS EVENT</span>
-              <span>ACTION REQUIRED</span>
+          <div className="form-sheet" style={{ maxWidth: 540, width: '100%', padding: 22, borderWidth: 2 }}>
+            <div className="form-header" style={{ color: '#c8372d' }}>
+              <span>ERA {s.era} INCIDENT DIRECTIVE</span>
+              <span>DECISION REQUIRED</span>
             </div>
-            <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 16 }}>
               <img
                 src={s.activeCrisis.portrait}
                 alt={s.activeCrisis.title}
-                style={{
-                  width: 82,
-                  height: 82,
-                  border: '2px solid #facc15',
-                  borderRadius: 4,
-                  imageRendering: 'pixelated',
-                  flexShrink: 0,
-                }}
+                style={{ width: 76, height: 76, border: '1.5px solid #141414', flexShrink: 0 }}
               />
               <div>
-                <div style={{ fontSize: 13.5, fontWeight: 800, color: '#fef08a', marginBottom: 4 }}>
+                <div className="font-display" style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>
                   {s.activeCrisis.title}
                 </div>
-                <div style={{ fontSize: 11.5, color: '#e2e8f0', lineHeight: 1.45 }}>
+                <div style={{ fontSize: 12, color: '#59554d', lineHeight: 1.45 }}>
                   {s.activeCrisis.body}
                 </div>
               </div>
@@ -670,17 +623,15 @@ export function App() {
                 <button
                   key={opt.label}
                   className="buy-btn"
-                  style={{ borderColor: idx === 0 ? '#38bdf8' : '#34d399', padding: 10 }}
+                  style={{ padding: 11 }}
                   onClick={() => {
                     resolveCrisisChoice(s, idx as 0 | 1);
                     clickerSfx.project();
                     sync();
                   }}
                 >
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: idx === 0 ? '#38bdf8' : '#34d399' }}>
-                    {opt.label}
-                  </div>
-                  <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 4 }}>{opt.desc}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700 }}>{opt.label}</div>
+                  <div style={{ fontSize: 10.5, color: '#59554d', marginTop: 4 }}>{opt.desc}</div>
                 </button>
               ))}
             </div>
@@ -695,54 +646,43 @@ export function App() {
             position: 'fixed',
             inset: 0,
             zIndex: 80,
-            background: 'rgba(4, 7, 18, 0.92)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(20, 20, 20, 0.78)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: 20,
           }}
         >
-          <div
-            className="pixel-panel"
-            style={{
-              maxWidth: 640,
-              width: '100%',
-              padding: 26,
-              textAlign: 'center',
-              borderColor: s.ending === 'VOGON_PAPERCLIPS' ? '#c084fc' : '#34d399',
-            }}
-          >
+          <div className="form-sheet" style={{ maxWidth: 600, width: '100%', padding: 28, textAlign: 'center', borderWidth: 2 }}>
             {s.ending === 'VOGON_PAPERCLIPS' ? (
               <>
                 <img
                   src="/assets/portrait-alien.png"
                   alt="Vogon Paperclips"
-                  style={{ width: 92, height: 92, border: '2px solid #c084fc', imageRendering: 'pixelated', marginBottom: 12 }}
+                  style={{ width: 88, height: 88, border: '1.5px solid #141414', marginBottom: 12 }}
                 />
-                <h2 className="font-pixel" style={{ fontSize: 16, color: '#e9d5ff', marginBottom: 10 }}>
-                  VOGON PAPERCLIP SINGULARITY
+                <h2 className="font-display" style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
+                  Vogon Paperclip Singularity
                 </h2>
-                <p style={{ fontSize: 12.5, color: '#cbd5e1', lineHeight: 1.55, marginBottom: 14 }}>
-                  You modernized 100 billion galaxies — then accepted the Vogon Bureaucracy&apos;s
-                  merger offer to convert all cosmic matter into stamped paperclips.
+                <p style={{ fontSize: 12.5, color: '#59554d', lineHeight: 1.55, marginBottom: 14 }}>
+                  You modernized 100 billion galaxies, then accepted the Vogon Bureaucracy&apos;s
+                  merger offer to convert all matter into stamped paperclips.
                 </p>
-                <div style={{ fontSize: 22, fontWeight: 800, color: '#c084fc', marginBottom: 18 }}>
-                  {s.paperclips.toLocaleString()} UNIVERSAL PAPERCLIPS
+                <div style={{ fontSize: 22, fontWeight: 700, color: '#c8372d', marginBottom: 18 }}>
+                  {s.paperclips.toLocaleString()} PAPERCLIPS
                 </div>
               </>
             ) : (
               <>
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#34d399', letterSpacing: '0.1em', marginBottom: 8 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#166534', letterSpacing: '0.08em', marginBottom: 6 }}>
                   100% OF THE OBSERVABLE UNIVERSE MODERNIZED
                 </div>
-                <h2 className="font-pixel" style={{ fontSize: 17, color: '#f8fafc', marginBottom: 12 }}>
-                  YOU SHOULD APPLY TO U.S. TECH FORCE
+                <h2 className="font-display" style={{ fontSize: 28, fontWeight: 700, marginBottom: 10 }}>
+                  You Should Apply to U.S. Tech Force
                 </h2>
-                <p style={{ fontSize: 12.5, color: '#cbd5e1', lineHeight: 1.55, marginBottom: 18 }}>
+                <p style={{ fontSize: 13, color: '#59554d', lineHeight: 1.55, marginBottom: 20 }}>
                   From a 1974 D.C. COBOL mainframe to zeroing the $36.2T National Debt to modernizing
-                  alien bureaucracies across 100 billion galaxies in <strong>{timeStr}</strong> — we
-                  need engineers who think at this scale.
+                  100 billion galaxies in <strong>{timeStr}</strong>.
                 </p>
                 <a
                   href="https://techforce.gov/"
@@ -755,21 +695,20 @@ export function App() {
                     justifyContent: 'center',
                     gap: 8,
                     width: 'auto',
-                    padding: '13px 22px',
-                    fontSize: 11,
+                    padding: '13px 24px',
                     textDecoration: 'none',
                     marginBottom: 16,
                   }}
                 >
-                  APPLY AT TECHFORCE.GOV <ExternalLink size={14} />
+                  Apply at techforce.gov <ExternalLink size={15} />
                 </a>
               </>
             )}
 
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
               <button
-                className="buy-btn"
-                style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                className="mini-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 onClick={() => {
                   const txt = `UNIVERSAL PAPERWORK // Tech Force Arcade\nModernized 100B Galaxies in ${timeStr} (${s.totalClicks} clicks, ${formatNum(s.yomi)} Yomi)\nEnding: ${s.ending}\nhttps://techforce.gov/`;
                   navigator.clipboard.writeText(txt);
@@ -777,22 +716,18 @@ export function App() {
                   setTimeout(() => setCopied(false), 2000);
                 }}
               >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? 'COPIED!' : 'SHARE DOSSIER'}
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? 'COPIED' : 'SHARE'}
               </button>
               <button
-                className="buy-btn"
-                style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, borderColor: '#38bdf8' }}
+                className="mini-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 onClick={() => downloadDossierPng(s, timeStr)}
               >
-                <Download size={14} /> DOWNLOAD PNG
+                <Download size={13} /> PNG DOSSIER
               </button>
-              <button
-                className="buy-btn"
-                style={{ width: 'auto', borderColor: '#facc15', color: '#fde047', fontWeight: 800 }}
-                onClick={() => handleHardReset(true)}
-              >
-                NG+ PRESTIGE (+35% BONUS)
+              <button className="mini-btn" onClick={() => handleHardReset(true)}>
+                NG+ PRESTIGE (+35%)
               </button>
             </div>
           </div>
@@ -802,4 +737,4 @@ export function App() {
   );
 }
 
-export default App;
+export default PaperworkGame;

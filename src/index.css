@@ -5,156 +5,156 @@
 }
 
 :root {
-  --bg: #050814;
-  --panel: #0c1326;
-  --panel-hi: #131d38;
-  --border: #2a3a66;
-  --cyan: #38bdf8;
-  --gold: #facc15;
-  --green: #34d399;
-  --purple: #c084fc;
-  --red: #f87171;
+  --paper: #f4f1ea;
+  --sheet: #faf8f3;
+  --tint: #eae5da;
+  --ink: #141414;
+  --muted: #59554d;
+  --rule: #c8c1b4;
+  --stamp: #c8372d;
+  --surplus: #166534;
 }
 
 body {
-  font-family: 'JetBrains Mono', monospace;
-  background-color: var(--bg);
-  background-image: radial-gradient(circle at 20% 0%, #101b3a 0%, #050814 55%);
-  color: #e2e8f0;
+  font-family: 'IBM Plex Mono', monospace;
+  background-color: var(--paper);
+  color: var(--ink);
   min-height: 100vh;
   overflow-x: hidden;
-  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
+.font-display,
 .font-pixel {
-  font-family: 'Press Start 2P', monospace;
-  line-height: 1.4;
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 
-/* Crisp 16-bit SNES bevel panel */
-.pixel-panel {
-  background: var(--panel);
-  border: 2px solid var(--border);
-  box-shadow:
-    inset 2px 2px 0 rgba(148, 163, 184, 0.14),
-    inset -2px -2px 0 rgba(2, 6, 23, 0.7),
-    0 6px 0 rgba(2, 6, 23, 0.85);
-  border-radius: 4px;
-  padding: 13px;
+/* Crisp 1974 Federal Form Panel */
+.pixel-panel,
+.form-sheet {
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 14px 16px;
 }
 
-.pixel-title {
-  font-family: 'Press Start 2P', monospace;
-  font-size: 9px;
-  color: #93c5fd;
-  letter-spacing: 0.06em;
+.pixel-title,
+.form-header {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid #1e2d54;
-  padding-bottom: 8px;
-  margin-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+  padding-bottom: 7px;
+  margin-bottom: 12px;
 }
 
-/* Tactile 16-bit Arcade Click Button */
+/* Tactile Mechanical Stamp Button */
 .click-btn {
   width: 100%;
-  padding: 16px 14px;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 13px;
-  color: #ffffff;
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 65%, #1e3a8a 100%);
-  border: 2px solid #60a5fa;
-  border-radius: 4px;
+  padding: 14px 16px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #faf8f3;
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
   cursor: pointer;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.25),
-    0 5px 0 #0f172a,
-    0 0 18px rgba(56, 189, 248, 0.28);
-  transition: transform 0.04s, box-shadow 0.04s, filter 0.1s;
+  box-shadow: 3px 3px 0 var(--stamp);
+  transition: transform 0.05s, box-shadow 0.05s, background 0.12s;
 }
 
 .click-btn:hover {
-  filter: brightness(1.12);
+  background: #242424;
 }
 
 .click-btn:active {
-  transform: translateY(4px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.15),
-    0 1px 0 #0f172a;
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--stamp);
 }
 
 .buy-btn {
   width: 100%;
   text-align: left;
-  background: var(--panel-hi);
-  border: 2px solid #2b3c68;
-  border-radius: 4px;
-  padding: 8px 10px;
-  color: #e2e8f0;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 9px 11px;
+  color: var(--ink);
   cursor: pointer;
-  font-family: 'JetBrains Mono', monospace;
-  box-shadow: 0 3px 0 #040712;
-  transition: border-color 0.12s, background 0.12s, transform 0.05s;
+  font-family: 'IBM Plex Mono', monospace;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: background 0.1s, transform 0.05s, box-shadow 0.05s;
 }
 
 .buy-btn:hover:not(:disabled) {
-  border-color: var(--cyan);
-  background: #1a294d;
+  background: var(--tint);
 }
 
 .buy-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #040712;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .buy-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.4;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .project-btn {
   width: 100%;
   text-align: left;
-  background: linear-gradient(180deg, rgba(250, 204, 21, 0.13), rgba(234, 179, 8, 0.05));
-  border: 2px solid rgba(250, 204, 21, 0.65);
-  border-radius: 4px;
-  padding: 10px;
-  color: #fef9c3;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-left: 5px solid var(--stamp);
+  border-radius: 0;
+  padding: 10px 12px;
+  color: var(--ink);
   cursor: pointer;
-  font-family: 'JetBrains Mono', monospace;
-  box-shadow: 0 3px 0 #040712;
-  transition: transform 0.08s, background 0.12s;
+  font-family: 'IBM Plex Mono', monospace;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: background 0.1s, transform 0.05s;
 }
 
 .project-btn:hover:not(:disabled) {
-  background: rgba(250, 204, 21, 0.22);
-  transform: translateY(-1px);
+  background: var(--tint);
 }
 
 .project-btn:disabled {
   opacity: 0.42;
-  border-color: #334155;
-  background: #0d1426;
+  border-left-color: var(--rule);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .mini-btn {
-  background: #172544;
-  border: 2px solid #334c82;
-  color: #f8fafc;
-  border-radius: 3px;
-  padding: 4px 8px;
-  font-family: 'JetBrains Mono', monospace;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  border-radius: 0;
+  padding: 5px 9px;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
+  transition: background 0.1s;
 }
 
 .mini-btn:hover:not(:disabled) {
-  border-color: #38bdf8;
-  background: #1e3361;
+  background: var(--ink);
+  color: var(--sheet);
 }
 
 .mini-btn:disabled {
@@ -163,40 +163,41 @@ body {
 }
 
 .stat-box {
-  background: #060a17;
-  border: 2px solid #1b284a;
-  border-radius: 4px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
   padding: 8px 10px;
 }
 
-.crt-scanlines {
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.16) 0px,
-    rgba(0, 0, 0, 0.16) 1px,
-    transparent 1px,
-    transparent 3px
-  );
+.ledger-bar {
+  height: 7px;
+  background: var(--tint);
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.ledger-bar-fill {
+  height: 100%;
+  background: var(--ink);
 }
 
 @keyframes floatUp {
   0% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translate(-50%, 0);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -44px) scale(1.1);
+    transform: translate(-50%, -36px);
   }
 }
 
 .float-pop {
   position: fixed;
   pointer-events: none;
-  font-weight: 800;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 700;
   font-size: 12px;
-  color: #fde047;
-  text-shadow: 0 2px 0 #020617;
-  animation: floatUp 0.65s ease-out forwards;
+  color: var(--stamp);
+  animation: floatUp 0.6s ease-out forwards;
   z-index: 99;
 }
