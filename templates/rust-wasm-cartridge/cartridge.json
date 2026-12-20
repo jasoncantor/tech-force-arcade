@@ -1,0 +1,10 @@
+{
+  "slug": "rust-wasm-starter",
+  "title": "RUST PACKET DEFENDER",
+  "tagline": "A 60fps Rust + WebAssembly (Macroquad) 16-bit cartridge for Tech Force Arcade.",
+  "author": "your-github-handle",
+  "runtime": "rust-wasm-macroquad",
+  "tags": ["RUST", "WASM", "MACROQUAD", "60FPS"],
+  "bannerImage": "/assets/stage-earth.png",
+  "accentColor": "#fb923c"
+}

@@ -1,0 +1,10 @@
+{
+  "slug": "my-civic-game",
+  "title": "MY CIVIC TECH GAME",
+  "tagline": "A 16-bit federal modernization mini-game built with TypeScript.",
+  "author": "your-github-handle",
+  "runtime": "typescript-react",
+  "tags": ["ARCADE", "CIVIC TECH", "16-BIT"],
+  "bannerImage": "/assets/stage-dc.png",
+  "accentColor": "#38bdf8"
+}
