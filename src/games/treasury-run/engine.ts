@@ -1,4 +1,9 @@
-export type Vec2 = { x: number; z: number };
+import {
+  COLLIDERS, DROP_RADIUS, DROP_SITES, FOUNTAIN, RAMPS, ROADS, WORLD_LIMIT, add, angleWrap, areaName, clamp, dot, elevation, findRoute,
+  forwardOf, groundHeight, headingOf, length, mul, normalize, projectRoad, propsNear, rightOf, routeLength, sampleRoad, sub, surfaceAt,
+} from './map.ts';
+import type { DropSite, Surface, Vec2 } from './map.ts';
+
 export type Phase = 'title' | 'countdown' | 'driving' | 'paused' | 'finished';
 export type DriveMode = 'free' | 'delivery';
 export type DrivingInput = {
@@ -8,179 +13,161 @@ export type DrivingInput = {
 export const neutralInput = (): DrivingInput => ({
   steer: 0, throttle: 0, brake: 0, boost: false, handbrake: false, cameraX: 0, cameraY: 0, lookBack: false,
 });
-export const SECTORS = ['TREASURY BOULEVARD', 'POTOMAC SWEEP', 'RESERVE STRAIGHT'];
-export const HALF_WIDTH = 14;
-export const add = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x + b.x, z: a.z + b.z });
-export const sub = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x - b.x, z: a.z - b.z });
-export const mul = (a: Vec2, k: number): Vec2 => ({ x: a.x * k, z: a.z * k });
-export const dot = (a: Vec2, b: Vec2): number => a.x * b.x + a.z * b.z;
-export const length = (a: Vec2): number => Math.hypot(a.x, a.z);
-export const normalize = (a: Vec2): Vec2 => mul(a, 1 / (length(a) || 1));
-export const clamp = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
-export const angleWrap = (n: number): number => Math.atan2(Math.sin(n), Math.cos(n));
-export const elevation = (p: Vec2): number => 2.8 * Math.sin(p.z / 150) + 1.6 * Math.cos(p.x / 190);
 
-export type TrackSample = { position: Vec2; forward: Vec2; right: Vec2; heading: number; distance: number };
-export type Projection = { sample: TrackSample; offset: number; separation: number };
-export const BUILDINGS = [
-  { x: 0, z: 5, width: 146, depth: 98, height: 24 },
-  { x: -420, z: -115, width: 78, depth: 54, height: 40 },
-  { x: -430, z: 15, width: 70, depth: 65, height: 27 },
-  { x: 435, z: -130, width: 72, depth: 76, height: 36 },
-  { x: 460, z: 5, width: 82, depth: 68, height: 54 },
-  { x: 400, z: 180, width: 62, depth: 70, height: 30 },
-  { x: -105, z: -365, width: 100, depth: 58, height: 36 },
-  { x: 50, z: -385, width: 84, depth: 64, height: 47 },
-];
-
-const COLLIDERS = [...BUILDINGS, { x: -145, z: 70, width: 7, depth: 7 }];
-
-const makeSample = (position: Vec2, forward: Vec2, distance: number): TrackSample => ({
-  position, forward, distance, right: { x: -forward.z, z: forward.x }, heading: Math.atan2(forward.x, -forward.z),
-});
-
-export class Circuit {
-  samples: TrackSample[] = [];
-  length = 0;
-  constructor() {
-    const anchors = [[0, 240], [-200, 200], [-300, 60], [-270, -130], [-120, -240],
-      [100, -250], [270, -150], [310, 60], [200, 230]].map(([x, z]) => ({ x, z }));
-    const points: Vec2[] = [];
-    for (let i = 0; i < anchors.length; i++) {
-      const a = anchors[(i + anchors.length - 1) % anchors.length], b = anchors[i];
-      const c = anchors[(i + 1) % anchors.length], d = anchors[(i + 2) % anchors.length];
-      for (let j = 0; j < 64; j++) {
-        const t = j / 64, t2 = t * t, t3 = t2 * t;
-        const axis = (k: 'x' | 'z') => 0.5 * (2 * b[k] + (c[k] - a[k]) * t
-          + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - 3 * c[k] + d[k] - a[k]) * t3);
-        points.push({ x: axis('x'), z: axis('z') });
-      }
-    }
-    points.forEach((point, i) => {
-      const delta = sub(points[(i + 1) % points.length], point);
-      this.samples.push(makeSample(point, normalize(delta), this.length));
-      this.length += length(delta);
-    });
-  }
-
-  sample(rawDistance: number): TrackSample {
-    const distance = ((rawDistance % this.length) + this.length) % this.length;
-    let low = 0, high = this.samples.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if (this.samples[middle].distance <= distance) low = middle;
-      else high = middle - 1;
-    }
-    const a = this.samples[low], b = this.samples[(low + 1) % this.samples.length];
-    const t = (distance - a.distance) / length(sub(b.position, a.position));
-    return makeSample(add(a.position, mul(sub(b.position, a.position), t)),
-      normalize(add(mul(a.forward, 1 - t), mul(b.forward, t))), distance);
-  }
-
-  project(p: Vec2): Projection {
-    let bestSquared = Infinity;
-    let best: Projection = { sample: this.samples[0], offset: 0, separation: 0 };
-    for (let i = 0; i < this.samples.length; i++) {
-      const a = this.samples[i], b = this.samples[(i + 1) % this.samples.length];
-      const segment = sub(b.position, a.position);
-      const t = clamp(dot(sub(p, a.position), segment) / dot(segment, segment), 0, 1);
-      const nearest = add(a.position, mul(segment, t)), delta = sub(p, nearest), squared = dot(delta, delta);
-      if (squared < bestSquared) {
-        bestSquared = squared;
-        const sample = makeSample(nearest, normalize(segment), a.distance + length(segment) * t);
-        best = { sample, offset: dot(delta, sample.right), separation: Math.sqrt(squared) };
-      }
-    }
-    return best;
-  }
-
-  isPaved(p: Vec2, projection: Projection): boolean {
-    return projection.separation <= HALF_WIDTH + 0.8
-      || (Math.abs(p.x) < 115 && p.z > 55 && p.z < 170)
-      || (p.x > 28 && p.x < 50 && p.z >= 165 && p.z < 270);
-  }
-}
-
-export const CIRCUIT = new Circuit();
-export type RoadObject = { id: number; kind: 'bond' | 'barrier' | 'sedan' | 'van'; distance: number; lane: number; resolved: boolean };
-export const objectPose = (object: RoadObject): TrackSample => {
-  const sample = CIRCUIT.sample(object.distance);
-  return { ...sample, position: add(sample.position, mul(sample.right, object.lane * HALF_WIDTH)) };
+export type WorldObject = {
+  id: number; kind: 'bond' | 'barrier' | 'sedan' | 'van'; position: Vec2; heading: number; resolved: boolean;
+  road: number; distance: number; direction: 1 | -1; pace: number;
 };
 export type GameEvent =
   | { type: 'countdown'; number: number }
-  | { type: 'checkpoint'; number: number }
-  | { type: 'lap'; number: number }
-  | { type: 'go' | 'bond' | 'collision' | 'recovered' | 'finish' };
+  | { type: 'drop'; name: string; remaining: number }
+  | { type: 'landed'; airtime: number }
+  | { type: 'go' | 'bond' | 'collision' | 'smash' | 'recovered' | 'dispatch' | 'finish' };
 
-function makeObjects(): RoadObject[] {
-  const objects: RoadObject[] = [];
-  const push = (kind: RoadObject['kind'], distance: number, lane: number) =>
-    objects.push({ id: objects.length, kind, distance, lane, resolved: false });
-  for (let i = 0; i < 22; i++) {
-    const distance = 65 + i * (CIRCUIT.length - 110) / 22, lane = [-0.42, 0, 0.42][i % 3];
-    push('bond', distance, lane);
-    if (i % 5 === 2) push('barrier', distance + 25, lane > 0 ? -0.7 : 0.7);
-  }
-  for (let i = 0; i < 5; i++) push(i % 2 === 0 ? 'sedan' : 'van', 150 + i * 330, i % 2 === 0 ? -0.65 : 0.65);
+export const DROPS_PER_DELIVERY = 3;
+export const DROP_BONUS_SECONDS = 10;
+const GRAVITY = 20;
+const WHEELBASE = 3.1;
+/** Tyre and drivetrain limits in metres and seconds. topSpeed is where drag cancels full throttle. */
+const SURFACES: Record<Surface, { grip: number; cornering: number; drive: number; topSpeed: number; brake: number }> = {
+  asphalt: { grip: 32, cornering: 24, drive: 15, topSpeed: 56, brake: 30 },
+  dirt: { grip: 20, cornering: 18, drive: 13, topSpeed: 47, brake: 22 },
+  grass: { grip: 17, cornering: 16, drive: 11.5, topSpeed: 39, brake: 19 },
+};
+const SPAWN = { position: { x: 39, z: 150 }, heading: Math.PI };
+
+const lanePose = (object: WorldObject) => {
+  const sample = sampleRoad(ROADS[object.road], object.distance);
+  return {
+    position: add(sample.position, mul(sample.right, object.direction * 6.5)),
+    heading: object.direction > 0 ? sample.heading : angleWrap(sample.heading + Math.PI),
+  };
+};
+function makeObjects(): WorldObject[] {
+  const objects: WorldObject[] = [];
+  const push = (object: Partial<WorldObject> & Pick<WorldObject, 'kind'>) => {
+    objects.push({ id: objects.length, position: { x: 0, z: 0 }, heading: 0, resolved: false, road: 0, distance: 0, direction: 1, pace: 0, ...object });
+  };
+  ROADS.forEach(road => {
+    for (let d = 110, i = 0; d < road.length - 50; d += 190, i++) {
+      const s = sampleRoad(road, d);
+      push({ kind: 'bond', position: add(s.position, mul(s.right, [-0.45, 0, 0.45][i % 3] * road.halfWidth)) });
+    }
+  });
+  for (const ramp of RAMPS) push({ kind: 'bond', position: add(ramp, mul(forwardOf(ramp.heading), 34)) });
+  ROADS.forEach((road, index) => {
+    if (road.surface === 'dirt' || road.length < 500) return;
+    for (const direction of [1, -1] as const) {
+      push({ kind: direction > 0 ? 'sedan' : 'van', road: index, direction, distance: road.length * (direction > 0 ? 0.3 : 0.72), pace: direction > 0 ? 15 : 12 });
+    }
+    const s = sampleRoad(road, road.length * 0.58);
+    push({ kind: 'barrier', position: add(s.position, mul(s.right, road.halfWidth - 2.6)), heading: s.heading });
+  });
+  for (const object of objects) if (object.pace) Object.assign(object, lanePose(object));
   return objects;
 }
 
-/** Independent world-space velocity and yaw, with a bicycle steering model and lateral tire slip. */
+/** World-space rigid body: yaw follows steering, tyre grip pulls velocity round to match, and lost grip becomes drift. */
 export class DrivingGame {
   phase: Phase = 'title';
   mode: DriveMode = 'free';
-  position: Vec2 = { ...CIRCUIT.sample(12).position };
-  heading = CIRCUIT.sample(12).heading;
+  position: Vec2 = { ...SPAWN.position };
+  altitude = groundHeight(SPAWN.position);
+  verticalSpeed = 0;
+  airborne = false;
+  airtime = 0;
+  heading = SPAWN.heading;
   velocity: Vec2 = { x: 0, z: 0 };
   yawRate = 0;
+  steering = 0;
   steeringAngle = 0;
+  traction = 1;
   bodyRoll = 0;
   bodyPitch = 0;
   wheelTravel = 0;
-  timeRemaining = 65;
-  boostReserve = 70;
+  timeRemaining = 0;
+  boostReserve = 100;
   bonds = 0;
   collisions = 0;
-  countdown = 3;
+  countdown = 0;
   elapsed = 0;
   invulnerability = 0;
   boosting = false;
   braking = false;
   handbraking = false;
   delivered = false;
-  lapNumber = 1;
-  lastLapTime = 0;
-  bestLapTime = 0;
-  lapStart = 0;
-  nextGate = 1;
-  projection = CIRCUIT.project(this.position);
+  drops: DropSite[] = [];
+  route: Vec2[] = [];
+  projection = projectRoad(this.position);
   objects = makeObjects();
+  smashed = new Set<number>();
   events: GameEvent[] = [];
   private resumePhase: Phase = 'driving';
   private lastCountdown = 3;
+  private routeAge = 0;
+  private contractNumber = 0;
+  private origin = { ...SPAWN };
 
-  get forward(): Vec2 { return { x: Math.sin(this.heading), z: -Math.cos(this.heading) }; }
-  get right(): Vec2 { return { x: Math.cos(this.heading), z: Math.sin(this.heading) }; }
+  get forward(): Vec2 { return forwardOf(this.heading); }
+  get right(): Vec2 { return rightOf(this.forward); }
   get speed(): number { return length(this.velocity); }
   get forwardSpeed(): number { return dot(this.velocity, this.forward); }
   get lateralSpeed(): number { return dot(this.velocity, this.right); }
-  get offRoad(): boolean { return !CIRCUIT.isPaved(this.position, this.projection); }
-  get distance(): number { return this.projection.sample.distance; }
-  get progress(): number { return this.delivered ? 1 : this.distance / CIRCUIT.length; }
-  get sector(): number { return Math.min(2, Math.floor(this.progress * 3)); }
+  get surface(): Surface { return surfaceAt(this.position, this.projection); }
+  get offRoad(): boolean { return this.surface !== 'asphalt'; }
+  get drifting(): boolean { return !this.airborne && this.speed > 8 && Math.abs(this.lateralSpeed) > 4; }
+  get area(): string { return areaName(this.position, this.projection); }
   get mph(): number { return Math.floor(this.speed * 2.23694); }
-  get gear(): string { return this.forwardSpeed < -0.5 ? 'R' : this.speed < 0.3 ? 'N' : String(Math.min(6, 1 + Math.floor(this.speed / 12))); }
-  get lapTime(): number { return this.elapsed - this.lapStart; }
+  get gear(): string { return this.forwardSpeed < -0.5 ? 'R' : this.speed < 0.3 ? 'N' : String(Math.min(6, 1 + Math.floor(this.speed / 11))); }
   get score(): number { return this.bonds * 10_000 + (this.delivered ? 250_000 + Math.floor(this.timeRemaining) * 2_500 : 0); }
-  get wrongWay(): boolean { return this.speed > 3 && this.projection.separation < 24 && dot(this.velocity, this.projection.sample.forward) < -2; }
+  get target(): DropSite | null {
+    let best: DropSite | null = null;
+    for (const drop of this.drops) if (!best || length(sub(drop, this.position)) < length(sub(best, this.position))) best = drop;
+    return best;
+  }
 
   start(mode: DriveMode = 'free') {
+    const contractNumber = this.contractNumber;
     Object.assign(this, new DrivingGame());
-    this.mode = mode;
-    this.countdown = mode === 'free' ? 0 : 3;
-    this.phase = mode === 'free' ? 'driving' : 'countdown';
-    this.events = [mode === 'free' ? { type: 'go' } : { type: 'countdown', number: 3 }];
+    this.contractNumber = contractNumber;
+    this.phase = 'driving';
+    this.events = [{ type: 'go' }];
+    if (mode === 'delivery') this.dispatch();
+  }
+  /** Begin a delivery from wherever the truck is standing. */
+  dispatch() {
+    if (this.mode === 'delivery' && this.phase !== 'finished') return;
+    this.origin = { position: { ...this.position }, heading: this.heading };
+    this.contractNumber++;
+    this.beginContract();
+  }
+  retryDelivery() {
+    this.place(this.origin.position, this.origin.heading);
+    this.beginContract();
+  }
+  private beginContract() {
+    const available = DROP_SITES.filter(site => length(sub(site, this.position)) > 260);
+    // Stepping by 2 through a rotating list spreads the three drops around the map.
+    this.drops = Array.from({ length: DROPS_PER_DELIVERY }, (_, i) => available[(this.contractNumber + i * 2) % available.length]);
+    let from = this.position, distance = 0;
+    const remaining = [...this.drops];
+    while (remaining.length) {
+      remaining.sort((a, b) => length(sub(a, from)) - length(sub(b, from)));
+      const next = remaining.shift()!;
+      distance += routeLength(findRoute(from, next)); from = next;
+    }
+    this.mode = 'delivery'; this.delivered = false; this.bonds = 0; this.collisions = 0; this.elapsed = 0;
+    this.timeRemaining = Math.ceil(20 + distance / 26);
+    this.boostReserve = 100; this.velocity = { x: 0, z: 0 }; this.yawRate = 0;
+    this.objects.forEach(object => { if (object.kind === 'bond') object.resolved = false; });
+    this.countdown = 3; this.lastCountdown = 3; this.phase = 'countdown';
+    this.updateRoute();
+    this.events.push({ type: 'dispatch' }, { type: 'countdown', number: 3 });
+  }
+  /** Return to free roam in place after a delivery ends. */
+  roam() {
+    if (this.phase !== 'finished') return;
+    this.mode = 'free'; this.phase = 'driving'; this.drops = []; this.route = []; this.delivered = false;
   }
   pause() {
     if (this.phase === 'driving' || this.phase === 'countdown') {
@@ -190,14 +177,25 @@ export class DrivingGame {
   togglePause() { if (this.phase === 'paused') this.phase = this.resumePhase; else this.pause(); }
   toTitle() { Object.assign(this, new DrivingGame()); }
   drainEvents(): GameEvent[] { const events = this.events; this.events = []; return events; }
+
+  private place(position: Vec2, heading: number) {
+    this.position = { ...position }; this.heading = heading; this.velocity = { x: 0, z: 0 };
+    this.altitude = groundHeight(position); this.verticalSpeed = 0; this.airborne = false; this.airtime = 0;
+    this.yawRate = 0; this.steering = 0; this.steeringAngle = 0; this.traction = 1; this.bodyRoll = 0; this.bodyPitch = 0;
+    this.projection = projectRoad(position);
+  }
   recover() {
-    if (this.phase !== 'driving' && this.phase !== 'paused') return;
-    const sample = CIRCUIT.project(this.position).sample;
-    this.position = { ...sample.position }; this.heading = sample.heading; this.velocity = { x: 0, z: 0 };
-    this.yawRate = 0; this.steeringAngle = 0; this.bodyRoll = 0; this.bodyPitch = 0;
-    this.projection = CIRCUIT.project(this.position);
-    if (this.mode === 'delivery') this.timeRemaining = Math.max(0, this.timeRemaining - 2);
+    if (this.phase !== 'driving') return;
+    const { position, forward } = this.projection;
+    this.place(position, headingOf(dot(forward, this.forward) < 0 ? mul(forward, -1) : forward));
+    this.penalize();
     this.events.push({ type: 'recovered' });
+  }
+  private penalize() { if (this.mode === 'delivery') this.timeRemaining = Math.max(0, this.timeRemaining - 2); }
+  private updateRoute() {
+    const target = this.target;
+    this.route = target ? findRoute(this.position, target) : [];
+    this.routeAge = 0;
   }
 
   step(rawDelta: number, input: DrivingInput) {
@@ -213,8 +211,10 @@ export class DrivingGame {
       return;
     }
     if (this.phase !== 'driving') return;
-    const count = Math.max(1, Math.ceil(dt / (1 / 120)));
+    const count = Math.max(1, Math.ceil(dt * 120 - 1e-6));
     for (let i = 0; i < count && this.phase === 'driving'; i++) this.integrate(dt / count, input);
+    this.routeAge += dt;
+    if (this.mode === 'delivery' && this.routeAge > 0.8) this.updateRoute();
   }
 
   private integrate(dt: number, input: DrivingInput) {
@@ -222,104 +222,170 @@ export class DrivingGame {
     if (this.mode === 'delivery') this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     this.invulnerability = Math.max(0, this.invulnerability - dt);
     const throttle = clamp(input.throttle, 0, 1), brake = clamp(input.brake, 0, 1), steer = clamp(input.steer, -1, 1);
-    const offRoad = this.offRoad, previousSpeed = this.forwardSpeed, sideSpeed = this.lateralSpeed;
-    let longitudinal = previousSpeed;
+    const tyres = SURFACES[this.surface];
+    const along = this.forwardSpeed, side = this.lateralSpeed;
     this.handbraking = input.handbrake;
     this.braking = brake > 0.08 || input.handbrake;
-    this.boosting = input.boost && this.boostReserve > 0 && throttle > 0.1 && brake < 0.1 && longitudinal >= 0 && !input.handbrake;
-    this.boostReserve = clamp(this.boostReserve + (this.boosting ? -24 : 6) * dt, 0, 100);
-    let acceleration = throttle * (this.boosting ? 18 : 10);
-    if (longitudinal < -0.5 && throttle > 0.1) acceleration += throttle * 12;
-    acceleration -= brake * (longitudinal > 0.7 ? 24 : 6);
-    const drag = (offRoad ? 2.3 : 0.42) + longitudinal ** 2 * (offRoad ? 0.012 : 0.0028);
-    if (Math.abs(longitudinal) > 0.05) acceleration -= Math.sign(longitudinal) * drag;
-    if (input.handbrake && Math.abs(longitudinal) > 0.5) acceleration -= Math.sign(longitudinal) * 5;
-    longitudinal += acceleration * dt;
-    if (throttle === 0 && brake === 0 && Math.abs(longitudinal) < 0.08) longitudinal = 0;
-    longitudinal = clamp(longitudinal, -12, offRoad ? 33 : this.boosting ? 76 : 62);
+    this.boosting = input.boost && this.boostReserve > 0 && throttle > 0.1 && brake < 0.1 && along >= 0;
+    this.boostReserve = clamp(this.boostReserve + (this.boosting ? -22 : this.drifting ? 16 : 6) * dt, 0, 100);
 
-    const maxSteering = 0.52 / (1 + this.speed / 48);
-    this.steeringAngle += (steer * maxSteering - this.steeringAngle) * Math.min(1, dt * 7);
-    const bicycleYaw = longitudinal / 3.15 * Math.tan(this.steeringAngle);
-    const yawLimit = input.handbrake ? 1.25 : (offRoad ? 7.5 : 16.5) / Math.max(7, Math.abs(longitudinal));
-    const targetYaw = clamp(bicycleYaw * (input.handbrake ? 1.25 : 1), -yawLimit, yawLimit);
-    this.yawRate += (targetYaw - this.yawRate) * Math.min(1, dt * (input.handbrake ? 6 : 9));
-    const inertialVelocity = add(mul(this.forward, longitudinal), mul(this.right, sideSpeed));
+    // Wheels swing in within about a ninth of a second and centre faster, so key taps stay precise.
+    const releasing = Math.abs(steer) < Math.abs(this.steering) || steer * this.steering < 0;
+    const swing = (releasing ? 12 : 9) * dt;
+    this.steering += clamp(steer - this.steering, -swing, swing);
+
+    const previousAlong = along;
+    let forwardSpeed = along;
+    if (!this.airborne) {
+      const drive = tyres.drive + (this.boosting ? 9 : 0), topSpeed = tyres.topSpeed + (this.boosting ? 14 : 0);
+      let acceleration = 0;
+      if (throttle > 0) acceleration += throttle * (along < -0.5 ? tyres.brake : Math.max(0, drive * (1 - (along / topSpeed) ** 2)));
+      if (brake > 0) acceleration -= brake * (along > 0.5 ? tyres.brake : along > -14 ? 11 : 0);
+      if (input.handbrake) acceleration -= Math.sign(along) * Math.min(9, Math.abs(along) / dt);
+      const coasting = (throttle ? 0 : 2.6) + Math.max(0, Math.abs(along) - topSpeed) * 1.5;
+      acceleration -= Math.sign(along) * Math.min(coasting, Math.abs(along) / dt);
+      forwardSpeed += acceleration * dt;
+
+      this.traction = input.handbrake ? Math.max(0.3, this.traction - dt * 6) : Math.min(1, this.traction + dt * 1.6);
+      const slide = 1 - this.traction;
+      const mechanical = Math.abs(forwardSpeed) / WHEELBASE * Math.tan(0.58);
+      const available = tyres.cornering * (1 + slide * 0.75) / Math.max(5, Math.abs(forwardSpeed));
+      const slipAngle = Math.abs(forwardSpeed) > 5 ? Math.atan2(side, Math.abs(forwardSpeed)) : 0;
+      // The tail wants to line up with travel, which keeps drifts catchable instead of spinning out.
+      const targetYaw = this.steering * Math.min(mechanical, available, 2.4) * Math.sign(forwardSpeed || 1)
+        + (forwardSpeed > 0 ? slipAngle * (0.6 + slide * 1.1) : 0);
+      this.yawRate += (targetYaw - this.yawRate) * (1 - Math.exp(-dt * 15));
+      this.steeringAngle = this.steering * clamp(Math.atan(WHEELBASE * available / Math.max(4, Math.abs(forwardSpeed))) * 1.5, 0.14, 0.58);
+    } else {
+      this.yawRate += (this.steering * 0.7 - this.yawRate) * (1 - Math.exp(-dt * 1.2));
+    }
+
+    const momentum = add(mul(this.forward, forwardSpeed), mul(this.right, side));
     this.heading = angleWrap(this.heading + this.yawRate * dt);
-    const newLongitudinal = dot(inertialVelocity, this.forward);
-    const newSide = dot(inertialVelocity, this.right) * Math.exp(-(input.handbrake ? 1.2 : offRoad ? 3.8 : 12.5) * dt);
-    this.velocity = add(mul(this.forward, newLongitudinal), mul(this.right, newSide));
-    const previousPosition = this.position;
+    if (this.airborne) this.velocity = momentum;
+    else {
+      const slip = dot(momentum, this.right), limit = tyres.grip * this.traction * dt;
+      this.velocity = add(mul(this.forward, dot(momentum, this.forward)),
+        mul(this.right, slip - clamp(slip * (1 - Math.exp(-14 * dt)), -limit, limit)));
+      if (!throttle && !brake && this.speed < 0.15) this.velocity = { x: 0, z: 0 };
+    }
+
+    const previous = this.position;
     this.position = add(this.position, mul(this.velocity, dt));
-    this.wheelTravel += newLongitudinal * dt;
-    this.bodyRoll += (clamp(-this.yawRate * newLongitudinal * 0.006, -0.14, 0.14) - this.bodyRoll) * Math.min(1, dt * 5);
-    this.bodyPitch += (clamp((newLongitudinal - previousSpeed) / dt * 0.006, -0.08, 0.08) - this.bodyPitch) * Math.min(1, dt * 5);
+    this.resolveGround(previous, dt);
+    this.wheelTravel += this.forwardSpeed * dt;
+    const settle = 1 - Math.exp(-dt * 8);
+    this.bodyRoll += (clamp(-this.yawRate * forwardSpeed * 0.0045, -0.12, 0.12) - this.bodyRoll) * settle;
+    this.bodyPitch += (clamp((forwardSpeed - previousAlong) / dt * 0.0035, -0.08, 0.07) - this.bodyPitch) * settle;
     this.resolveBuildings();
     this.resolveObjects(dt);
-    this.projection = CIRCUIT.project(this.position);
-    if (Math.abs(this.position.x) > 950 || Math.abs(this.position.z) > 950) this.recover();
-    this.checkGate(previousPosition);
+    this.resolveProps();
+    for (const axis of ['x', 'z'] as const) if (Math.abs(this.position[axis]) > WORLD_LIMIT) {
+      const edge = Math.sign(this.position[axis]);
+      this.position[axis] = edge * WORLD_LIMIT;
+      if (this.velocity[axis] * edge > 0) this.velocity[axis] *= -0.2;
+    }
+    this.projection = projectRoad(this.position);
+    this.checkDrops();
     if (this.mode === 'delivery' && this.timeRemaining <= 0 && this.phase === 'driving') this.finish(false);
   }
 
+  private resolveGround(previous: Vec2, dt: number) {
+    let ground = groundHeight(this.position);
+    if (ground - this.altitude > 0.8) {
+      this.position = previous; ground = groundHeight(previous);
+      this.velocity = mul(this.velocity, -0.25); this.collision(6);
+    }
+    const fallSpeed = this.verticalSpeed - GRAVITY * dt, flight = this.altitude + fallSpeed * dt;
+    if (flight > ground + (this.airborne ? 0 : 0.04)) {
+      this.altitude = flight; this.verticalSpeed = fallSpeed; this.airborne = true; this.airtime += dt;
+      return;
+    }
+    if (this.airborne) {
+      if (this.airtime > 0.45) {
+        this.events.push({ type: 'landed', airtime: this.airtime });
+        this.boostReserve = Math.min(100, this.boostReserve + this.airtime * 15);
+      }
+      this.airborne = false; this.airtime = 0; this.verticalSpeed = 0; this.bodyPitch = -0.07;
+    } else this.verticalSpeed = (ground - this.altitude) / dt;
+    this.altitude = ground;
+  }
+
+  private bounce(normal: Vec2) {
+    const incoming = -dot(this.velocity, normal);
+    if (incoming <= 0) return;
+    this.velocity = add(this.velocity, mul(normal, incoming * 1.25));
+    this.collision(incoming);
+  }
   private resolveBuildings() {
     for (const building of COLLIDERS) {
-      const minX = building.x - building.width / 2 - 1.5, maxX = building.x + building.width / 2 + 1.5;
-      const minZ = building.z - building.depth / 2 - 1.5, maxZ = building.z + building.depth / 2 + 1.5;
-      if (this.position.x <= minX || this.position.x >= maxX || this.position.z <= minZ || this.position.z >= maxZ) continue;
-      const depths = [this.position.x - minX, maxX - this.position.x, this.position.z - minZ, maxZ - this.position.z];
-      const index = depths.indexOf(Math.min(...depths)), normal = [{ x: -1, z: 0 }, { x: 1, z: 0 }, { x: 0, z: -1 }, { x: 0, z: 1 }][index];
-      this.position = add(this.position, mul(normal, depths[index] + 0.02));
-      const incoming = dot(this.velocity, normal);
-      if (incoming < -1) { this.velocity = sub(this.velocity, mul(normal, incoming * 1.3)); this.collision(); }
+      const dx = this.position.x - building.x, dz = this.position.z - building.z;
+      const overlapX = building.width / 2 + 1.8 - Math.abs(dx), overlapZ = building.depth / 2 + 1.8 - Math.abs(dz);
+      if (overlapX <= 0 || overlapZ <= 0) continue;
+      const normal = overlapX < overlapZ ? { x: Math.sign(dx) || 1, z: 0 } : { x: 0, z: Math.sign(dz) || 1 };
+      this.position = add(this.position, mul(normal, Math.min(overlapX, overlapZ) + 0.02));
+      this.bounce(normal);
     }
-    const delta = sub(this.position, { x: 0, z: 112 });
-    if (length(delta) < 17) {
+    const delta = sub(this.position, FOUNTAIN);
+    if (length(delta) < FOUNTAIN.radius + 1) {
       const normal = length(delta) > 0 ? normalize(delta) : { x: 1, z: 0 };
-      this.position = add({ x: 0, z: 112 }, mul(normal, 17.02));
-      const incoming = dot(this.velocity, normal);
-      if (incoming < -1) { this.velocity = sub(this.velocity, mul(normal, incoming * 1.2)); this.collision(); }
+      this.position = add(FOUNTAIN, mul(normal, FOUNTAIN.radius + 1.02));
+      this.bounce(normal);
     }
   }
 
   private resolveObjects(dt: number) {
+    const clearance = this.altitude - elevation(this.position);
     for (const object of this.objects) {
       if (object.resolved) continue;
-      object.distance = (object.distance + (object.kind === 'sedan' ? 15 : object.kind === 'van' ? 11 : 0) * dt) % CIRCUIT.length;
-      const pose = objectPose(object), delta = sub(this.position, pose.position), radius = object.kind === 'bond' ? 3.3 : 3;
+      if (object.pace) this.driveTraffic(object, dt);
+      const delta = sub(this.position, object.position), radius = object.kind === 'bond' ? 4 : 3;
       if (dot(delta, delta) >= radius * radius) continue;
       if (object.kind === 'bond') {
         object.resolved = true; this.bonds++; this.boostReserve = Math.min(100, this.boostReserve + 18);
         this.events.push({ type: 'bond' });
-      } else {
+      } else if (clearance < 1.8) {
         const normal = length(delta) > 0.001 ? normalize(delta) : mul(this.forward, -1);
-        this.position = add(pose.position, mul(normal, radius + 0.05));
-        const incoming = dot(this.velocity, normal);
-        if (incoming < -0.5) { this.velocity = sub(this.velocity, mul(normal, incoming * 1.2)); this.collision(); }
+        this.position = add(object.position, mul(normal, radius + 0.05));
+        this.bounce(normal);
       }
     }
   }
-  private collision() {
-    if (this.invulnerability > 0) return;
+  private driveTraffic(object: WorldObject, dt: number) {
+    const ahead = sub(this.position, object.position), forward = forwardOf(object.heading), gap = dot(ahead, forward);
+    if (gap > 0 && gap < 16 && Math.abs(dot(ahead, rightOf(forward))) < 3.5) return;
+    object.distance += object.direction * object.pace * dt;
+    const road = ROADS[object.road];
+    if (object.road === 0) object.distance = (object.distance + road.length) % road.length;
+    else if (object.distance < 0 || object.distance > road.length) {
+      object.distance = clamp(object.distance, 0, road.length); object.direction = object.direction > 0 ? -1 : 1;
+    }
+    Object.assign(object, lanePose(object));
+  }
+  private resolveProps() {
+    if (this.altitude - elevation(this.position) > 3) return;
+    for (const prop of propsNear(this.position)) {
+      if (this.smashed.has(prop.id) || length(sub(prop, this.position)) > 1.9) continue;
+      this.smashed.add(prop.id);
+      this.velocity = mul(this.velocity, prop.kind === 'tree' ? 0.86 : 0.93);
+      this.events.push({ type: 'smash' });
+    }
+  }
+  private collision(impact: number) {
+    if (this.invulnerability > 0 || impact < 5) return;
     this.collisions++; this.invulnerability = 1;
-    if (this.mode === 'delivery') this.timeRemaining = Math.max(0, this.timeRemaining - 2);
+    this.penalize();
     this.events.push({ type: 'collision' });
   }
-  private checkGate(previous: Vec2) {
-    const gate = CIRCUIT.sample(this.nextGate * CIRCUIT.length / 3);
-    if (dot(sub(previous, gate.position), gate.forward) >= 0 || dot(sub(this.position, gate.position), gate.forward) < 0
-      || Math.abs(dot(sub(this.position, gate.position), gate.right)) >= HALF_WIDTH + 4) return;
-    if (this.nextGate < 3) {
-      if (this.mode === 'delivery') this.timeRemaining += 20;
-      this.events.push({ type: 'checkpoint', number: this.nextGate }); this.nextGate++;
-    } else if (this.mode === 'delivery') this.finish(true);
-    else {
-      this.lastLapTime = this.lapTime;
-      this.bestLapTime = this.bestLapTime ? Math.min(this.bestLapTime, this.lastLapTime) : this.lastLapTime;
-      this.events.push({ type: 'lap', number: this.lapNumber });
-      this.lapNumber++; this.nextGate = 1; this.lapStart = this.elapsed;
-      this.objects.filter(o => o.kind === 'bond').forEach(o => { o.resolved = false; });
-    }
+  private checkDrops() {
+    if (this.mode !== 'delivery') return;
+    const reached = this.drops.find(drop => length(sub(drop, this.position)) < DROP_RADIUS);
+    if (!reached) return;
+    this.drops = this.drops.filter(drop => drop !== reached);
+    if (!this.drops.length) { this.finish(true); return; }
+    this.timeRemaining += DROP_BONUS_SECONDS;
+    this.events.push({ type: 'drop', name: reached.name, remaining: this.drops.length });
+    this.updateRoute();
   }
   private finish(delivered: boolean) { this.delivered = delivered; this.boosting = false; this.phase = 'finished'; this.events.push({ type: 'finish' }); }
 }

@@ -73,8 +73,10 @@
 .tr td, .tr th { padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .tr-route { left: var(--gutter); top: var(--gutter); display: grid; gap: 4px; text-transform: uppercase; }
 .tr-route b { font-size: 16px; color: var(--stamp); }
+.tr-target { display: flex; gap: 6px; }
+.tr-target i { display: inline-block; color: var(--stamp); font-style: normal; font-weight: 700; }
 .tr-speed, .tr-map { bottom: var(--gutter); }
-.tr-map { left: var(--gutter); width: clamp(108px, 14vw, 168px); padding: 0; }
+.tr-map { left: var(--gutter); width: clamp(120px, 16vw, 200px); padding: 0; }
 .tr-speed { right: var(--gutter); }
 .tr-speed strong { font: 700 42px 'Space Grotesk', sans-serif; }
 .tr-speed b { color: var(--sheet); background: var(--ink); padding: 4px 8px; }

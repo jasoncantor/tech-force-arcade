@@ -7,13 +7,15 @@ export type InputActions = {
   disconnected: () => void; suspended: () => void;
 };
 export type PadState = Pick<Gamepad, 'axes' | 'buttons'>;
-export const deadZone = (value: number): number => Math.abs(value) < 0.13 ? 0 : Math.sign(value) * (Math.abs(value) - 0.13) / 0.87;
+export const deadZone = (value: number): number => Math.abs(value) < 0.1 ? 0 : Math.sign(value) * Math.min(1, (Math.abs(value) - 0.1) / 0.85);
+/** Finer control near centre while still reaching full lock at the edge of the stick. */
+export const steeringCurve = (value: number): number => Math.sign(value) * Math.abs(deadZone(value)) ** 1.4;
 export function readGamepad(pad: PadState): DrivingInput {
   const value = (index: number) => pad.buttons[index]?.value ?? 0;
   const pressed = (index: number) => pad.buttons[index]?.pressed ?? false;
   const direction = Number(pressed(15)) - Number(pressed(14));
   return {
-    steer: direction || deadZone(pad.axes[0] ?? 0), throttle: value(7), brake: value(6),
+    steer: direction || steeringCurve(pad.axes[0] ?? 0), throttle: value(7), brake: value(6),
     boost: pressed(0) || pressed(5), handbrake: pressed(1),
     cameraX: deadZone(pad.axes[2] ?? 0), cameraY: deadZone(pad.axes[3] ?? 0), lookBack: pressed(4),
   };
@@ -93,7 +95,7 @@ export class GameInput {
     input.boost ||= controller.boost; input.handbrake ||= controller.handbrake;
     input.cameraX = controller.cameraX; input.cameraY = controller.cameraY; input.lookBack ||= controller.lookBack;
     const actions: [number, () => void][] = [[0, this.actions.primary], [1, this.actions.back], [2, this.actions.camera],
-      [3, this.actions.recover], [9, this.actions.pause]];
+      [3, this.actions.recover], [9, this.actions.pause], [12, this.actions.delivery]];
     for (const [button, action] of actions) if (pad.buttons[button]?.pressed && !this.previousButtons[button]) action();
     this.previousButtons = pad.buttons.map(button => button.pressed);
     return input;

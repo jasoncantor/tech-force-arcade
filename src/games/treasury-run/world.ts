@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
-  BUILDINGS, CIRCUIT, HALF_WIDTH, add, clamp, elevation, mul, objectPose,
-} from './engine';
-import type { DrivingGame, DrivingInput, Vec2 } from './engine';
+  BUILDINGS, DROP_RADIUS, DROP_SITES, FOUNTAIN, MONUMENT, PROPS, RAMPS, ROADS, add, angleWrap, clamp, elevation, forwardOf, groundHeight,
+  mul, projectRoad, rightOf, sampleRoad,
+} from './map';
+import type { Prop, Road, Vec2 } from './map';
+import type { DrivingGame, DrivingInput } from './engine';
 
 type Vehicle = {
   root: THREE.Group; body: THREE.Group; wheels: { pivot: THREE.Group; axle: THREE.Group; front: boolean }[];
@@ -16,7 +18,7 @@ type BoxPlacement = { x: number; y: number; z: number; w: number; h: number; d: 
 export class TreasuryWorld {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(58, 1, 0.15, 2400);
+  readonly camera = new THREE.PerspectiveCamera(58, 1, 0.4, 3600);
   private readonly sun = new THREE.DirectionalLight(0xffe3af, 3.2);
   private readonly player: Vehicle;
   private readonly objects = new Map<number, THREE.Group>();
@@ -24,10 +26,16 @@ export class TreasuryWorld {
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly textures = new Set<THREE.Texture>();
   private readonly resizeObserver: ResizeObserver;
+  private readonly beacons = new Map<string, THREE.Group>();
+  private propMeshes!: { trunks: THREE.InstancedMesh; foliage: THREE.InstancedMesh; posts: THREE.InstancedMesh; heads: THREE.InstancedMesh };
+  private readonly fallen = new Map<number, { age: number; heading: number }>();
   private readonly cameraTarget = new THREE.Vector3();
   private readonly lookTarget = new THREE.Vector3();
   private lookingBack = false;
   private cameraReady = false;
+  private cameraHeading = 0;
+  private cameraAltitude = 0;
+  private cameraDistance = 11;
   private orbit = 0;
   private orbitHeight = 0;
   private lastPhase = '';
@@ -52,13 +60,14 @@ export class TreasuryWorld {
     this.renderer.toneMappingExposure = 1;
     this.renderer.domElement.setAttribute('aria-label', '3D Treasury district and armored vehicle');
     this.host.appendChild(this.renderer.domElement);
-    this.scene.fog = new THREE.FogExp2(0xc8c9b8, 0.00135);
+    this.scene.fog = new THREE.FogExp2(0xc8c9b8, 0.00085);
     this.lighting();
     this.terrain();
     this.roads();
     this.district();
     this.vegetation();
-    this.checkpoints();
+    this.ramps();
+    this.dropSites();
     this.player = this.vehicle(0x355c49, true);
     this.scene.add(this.player.root);
     for (const object of game.objects) {
@@ -127,7 +136,7 @@ export class TreasuryWorld {
   }
 
   private terrain() {
-    const geometry = new THREE.PlaneGeometry(2300, 2300, 96, 96);
+    const geometry = new THREE.PlaneGeometry(2700, 2700, 270, 270);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position, colors: number[] = [];
     const base = new THREE.Color();
@@ -141,26 +150,30 @@ export class TreasuryWorld {
     geometry.computeVertexNormals();
     const ground = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
     ground.receiveShadow = true; this.scene.add(ground);
-    const mountains = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), this.material(0x819386), 28);
+    const mountains = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 12), this.material(0x819386), 28);
     const transform = new THREE.Object3D();
     for (let i = 0; i < 28; i++) {
-      const angle = i / 28 * Math.PI * 2, radius = 960 + Math.sin(i * 7) * 90, height = 95 + (i * 37 % 145);
-      transform.position.set(Math.sin(angle) * radius, height / 2 - 20, Math.cos(angle) * radius);
-      transform.rotation.y = i; transform.scale.set(160 + i % 4 * 30, height, 160 + i % 3 * 25);
+      const angle = i / 28 * Math.PI * 2, radius = 1560 + Math.sin(i * 7) * 90, height = 60 + (i * 37 % 95);
+      transform.position.set(Math.sin(angle) * radius, -20, Math.cos(angle) * radius);
+      transform.rotation.y = i; transform.scale.set(240 + i % 4 * 45, height, 240 + i % 3 * 40);
       transform.updateMatrix(); mountains.setMatrixAt(i, transform.matrix);
     }
     this.scene.add(mountains);
   }
 
-  private strip(left: number, right: number, material: THREE.Material, height = 0.035) {
-    const vertices: number[] = [], indices: number[] = [];
-    for (let i = 0; i <= CIRCUIT.samples.length; i++) {
-      const sample = CIRCUIT.samples[i % CIRCUIT.samples.length];
-      for (const offset of [left, right]) {
-        const p = add(sample.position, mul(sample.right, offset));
+  private strip(road: Road, left: number, right: number, material: THREE.Material, height: number) {
+    const vertices: number[] = [], indices: number[] = [], across = Math.max(1, Math.ceil((right - left) / 5));
+    const count = Math.ceil(road.length / 8), closed = road === ROADS[0];
+    for (let i = 0; i <= count; i++) {
+      const sample = sampleRoad(road, closed && i === count ? 0 : road.length * i / count);
+      for (let j = 0; j <= across; j++) {
+        const p = add(sample.position, mul(sample.right, left + (right - left) * j / across));
         vertices.push(p.x, elevation(p) + height, p.z);
       }
-      if (i < CIRCUIT.samples.length) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+      if (i < count) for (let j = 0; j < across; j++) {
+        const n = i * (across + 1) + j, next = n + across + 1;
+        indices.push(n, n + 1, next, n + 1, next + 1, next);
+      }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
@@ -172,52 +185,79 @@ export class TreasuryWorld {
     const geo = new THREE.PlaneGeometry(width, depth, 20, 20); geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      p.setXYZ(i, p.getX(i) + x, elevation({ x: p.getX(i) + x, z: p.getZ(i) + z }) + 0.025, p.getZ(i) + z);
+      p.setXYZ(i, p.getX(i) + x, elevation({ x: p.getX(i) + x, z: p.getZ(i) + z }) + 0.05, p.getZ(i) + z);
     }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material); mesh.receiveShadow = true; this.scene.add(mesh);
   }
 
   private roads() {
-    this.strip(-HALF_WIDTH - 1.8, HALF_WIDTH + 1.8, this.material(0xb3ac93), 0.02);
-    this.strip(-HALF_WIDTH, HALF_WIDTH, this.material(0x3d4547, 0.96));
-    this.strip(-13.5, -13.28, this.material(0xe3dbc1), 0.055);
-    this.strip(13.28, 13.5, this.material(0xe3dbc1), 0.055);
-    const dashes: BoxPlacement[] = [], whiteCurbs: BoxPlacement[] = [], redCurbs: BoxPlacement[] = [];
-    for (let d = 0; d < CIRCUIT.length; d += 9) {
-      const s = CIRCUIT.sample(d);
-      for (const offset of [-4.65, 4.65]) {
-        const p = add(s.position, mul(s.right, offset));
-        dashes.push({ x: p.x, y: elevation(p) + 0.06, z: p.z, w: 0.17, h: 0.025, d: 3.6, yaw: -s.heading });
+    const lines: BoxPlacement[] = [], whiteCurbs: BoxPlacement[] = [], redCurbs: BoxPlacement[] = [];
+    ROADS.forEach((road, index) => {
+      if (road.surface === 'dirt') {
+        this.strip(road, -road.halfWidth, road.halfWidth, this.material(0x9a8565, 1), 0.07);
+        return;
       }
-    }
-    for (let d = 0; d < CIRCUIT.length; d += 3.2) {
-      const s = CIRCUIT.sample(d);
-      for (const offset of [-14.6, 14.6]) {
-        const p = add(s.position, mul(s.right, offset));
-        (Math.floor(d / 3.2) % 2 ? whiteCurbs : redCurbs).push({
-          x: p.x, y: elevation(p) + 0.09, z: p.z, w: 0.8, h: 0.14, d: 3.22, yaw: -s.heading,
-        });
+      const half = road.halfWidth;
+      this.strip(road, -half - 3.4, half + 3.4, this.material(0xb3ac93), 0.03);
+      this.strip(road, -half, half, this.material(0x3d4547, 0.96), 0.07 + index * 0.0015);
+      const mark = (distance: number, offset: number, size: Pick<BoxPlacement, 'w' | 'h' | 'd'>, target: BoxPlacement[]) => {
+        const s = sampleRoad(road, distance), p = add(s.position, mul(s.right, offset)), other = projectRoad(p, road);
+        if (other.separation < other.road.halfWidth + 0.5) return;
+        target.push({ x: p.x, y: elevation(p) + 0.1 + size.h / 3, z: p.z, yaw: -s.heading, ...size });
+      };
+      for (let d = 0; d < road.length; d += 9) {
+        for (const offset of [-0.2, 0.2]) mark(d, offset, { w: 0.14, h: 0.02, d: 9 }, lines);
+        for (const offset of [-7, 7]) mark(d, offset, { w: 0.17, h: 0.02, d: 3.6 }, lines);
+        for (const offset of [-13.4, 13.4]) mark(d, offset, { w: 0.2, h: 0.02, d: 9 }, lines);
       }
-    }
-    this.batchBoxes(dashes, this.material(0xe1d9bf), false);
+      if (index === 0) for (let d = 0; d < road.length; d += 3.2) {
+        for (const offset of [-14.6, 14.6]) mark(d, offset, { w: 0.8, h: 0.14, d: 3.22 }, Math.floor(d / 3.2) % 2 ? whiteCurbs : redCurbs);
+      }
+    });
+    this.batchBoxes(lines, this.material(0xe1d9bf), false);
     this.batchBoxes(whiteCurbs, this.material(0xe7ddc8), false);
     this.batchBoxes(redCurbs, this.material(0xb25a43), false);
     this.pavedRectangle(0, 112, 230, 116, this.material(0xa8a795));
-    this.pavedRectangle(39, 210, 22, 110, this.material(0x51595a));
-    const streetLines: BoxPlacement[] = [];
-    for (let z = 172; z < 254; z += 9) streetLines.push({ x: 39, y: elevation({ x: 39, z }) + 0.06, z, w: 0.16, h: 0.02, d: 4 });
-    this.batchBoxes(streetLines, this.material(0xe9dec1), false);
-    // Painted directional arrows make the clockwise course readable without constraining the car.
-    const arrowTexture = this.canvasTexture(128, 256, ctx => {
-      ctx.fillStyle = '#e8dfbe'; ctx.beginPath(); ctx.moveTo(64, 14); ctx.lineTo(116, 88);
-      ctx.lineTo(80, 88); ctx.lineTo(80, 228); ctx.lineTo(48, 228); ctx.lineTo(48, 88); ctx.lineTo(12, 88); ctx.closePath(); ctx.fill();
-    });
-    const arrowMaterial = new THREE.MeshStandardMaterial({ map: arrowTexture, transparent: true, depthWrite: false, roughness: 0.9 });
-    for (let d = 35; d < CIRCUIT.length; d += 85) {
-      const s = CIRCUIT.sample(d), arrow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5), arrowMaterial);
-      arrow.rotation.order = 'YXZ'; arrow.rotation.set(-Math.PI / 2, -s.heading, 0);
-      arrow.position.set(s.position.x, elevation(s.position) + 0.07, s.position.z); this.scene.add(arrow);
+  }
+
+  private ramps() {
+    const deck = this.material(0xc8a56a, 0.85), dirt = this.material(0x8b7352, 1), stripe = this.material(0xa64b3c);
+    for (const r of RAMPS) {
+      const root = new THREE.Group();
+      root.position.set(r.x, elevation(r), r.z); root.rotation.y = -r.heading;
+      const profile = new THREE.Shape();
+      profile.moveTo(-r.length / 2, -0.8); profile.lineTo(-r.length / 2, 0); profile.lineTo(r.length / 2, r.height);
+      profile.lineTo(r.length / 2, -0.8); profile.closePath();
+      const paved = projectRoad(r).separation < 14;
+      const wedge = new THREE.Mesh(new THREE.ExtrudeGeometry(profile, { depth: r.width, bevelEnabled: false }), paved ? deck : dirt);
+      wedge.rotation.y = Math.PI / 2; wedge.position.x = -r.width / 2;
+      wedge.castShadow = true; wedge.receiveShadow = true; root.add(wedge);
+      const slope = Math.atan2(r.height, r.length);
+      for (const x of [-r.width / 2 + 0.4, r.width / 2 - 0.4]) {
+        this.box(root, 0.5, 0.05, r.length, x, r.height / 2 + 0.03, 0, stripe).rotation.x = slope;
+      }
+      this.sign(root, 'EXPEDITE', 0, r.height * 0.55, -r.length / 2 - 0.03, 6, 1, '#efe0bb', '#a64b3c', Math.PI);
+      this.scene.add(root);
+    }
+  }
+
+  private dropSites() {
+    const glow = new THREE.MeshBasicMaterial({ color: 0xc8372d, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const paint = new THREE.MeshBasicMaterial({ color: 0xc8372d, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide });
+    for (const site of DROP_SITES) {
+      const beacon = new THREE.Group(); beacon.position.set(site.x, elevation(site), site.z);
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 170, 20, 1, true), glow); column.position.y = 85;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(DROP_RADIUS - 1.4, DROP_RADIUS, 48), paint);
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.35; beacon.add(column, ring); beacon.visible = false;
+      this.beacons.set(site.name, beacon); this.scene.add(beacon);
+      const near = projectRoad(site), sign = new THREE.Group();
+      const p = add(site, mul(rightOf(near.forward), near.road.halfWidth + 6));
+      sign.position.set(p.x, elevation(p), p.z); sign.rotation.y = -Math.atan2(near.forward.x, -near.forward.z);
+      for (const x of [-3.4, 3.4]) this.box(sign, 0.3, 4, 0.3, x, 2, 0, 0x4b5552);
+      this.box(sign, 8, 1.8, 0.3, 0, 4.2, 0, 0x355c4c);
+      for (const side of [1, -1]) this.sign(sign, site.name.toUpperCase(), 0, 4.2, side * 0.17, 7.6, 1.4, '#eee3c7', '#355c4c', side > 0 ? 0 : Math.PI);
+      this.scene.add(sign);
     }
   }
 
@@ -249,28 +289,31 @@ export class TreasuryWorld {
     this.batchBoxes(windows, glass, false);
     this.sign(treasury, 'UNITED STATES TREASURY', 0, 23.3, 46.1, 69, 1.9, '#efe5c8', '#394d40');
     this.flag(treasury, 0, 36, 0);
-    BUILDINGS.slice(1).forEach((building, index) => {
-      const root = new THREE.Group(); root.position.set(building.x, elevation(building) - 0.7, building.z);
-      this.scene.add(root);
-      this.box(root, building.width, building.height, building.depth, 0, building.height / 2, 0, index % 2 ? 0xb4b6a9 : 0xa6a99c);
-      this.box(root, building.width + 3, 1.3, building.depth + 3, 0, building.height, 0, 0xd6ccaf);
-      const panes: BoxPlacement[] = [];
-      for (let x = -building.width / 2 + 5; x < building.width / 2 - 2; x += 7) {
-        for (let h = 5; h < building.height - 2; h += 6) {
-          for (const side of [-1, 1]) panes.push({ x: building.x + x, y: root.position.y + h, z: building.z + side * (building.depth / 2 + 0.05), w: 3.3, h: 3.5, d: 0.15 });
-        }
+    const walls: BoxPlacement[][] = [[], [], [], []], roofs: BoxPlacement[] = [], panes: BoxPlacement[] = [], piers: BoxPlacement[] = [];
+    BUILDINGS.slice(1).forEach((b, index) => {
+      const base = elevation(b) - 1.2, depth = b.height + 1.2;
+      walls[index % 4].push({ x: b.x, y: base + depth / 2, z: b.z, w: b.width, h: depth, d: b.depth });
+      roofs.push({ x: b.x, y: base + depth, z: b.z, w: b.width + 1.6, h: 1.1, d: b.depth + 1.6 });
+      roofs.push({ x: b.x + b.width * 0.12, y: base + depth + 2, z: b.z, w: b.width * 0.35, h: 3.2, d: b.depth * 0.35 });
+      for (let h = 4.5; h < b.height - 2; h += 5) panes.push({ x: b.x, y: base + 1.2 + h, z: b.z, w: b.width + 0.16, h: 2.7, d: b.depth + 0.16 });
+      for (let i = 0; i <= 6; i++) {
+        piers.push({ x: b.x + (i / 6 - 0.5) * (b.width - 1.8), y: base + depth / 2, z: b.z, w: 1.6, h: depth, d: b.depth + 0.7 });
+        piers.push({ x: b.x, y: base + depth / 2, z: b.z + (i / 6 - 0.5) * (b.depth - 1.8), w: b.width + 0.7, h: depth, d: 1.6 });
       }
-      this.batchBoxes(panes, glass, false);
     });
-    const fountain = new THREE.Group(); fountain.position.set(0, elevation({ x: 0, z: 112 }), 112); this.scene.add(fountain);
+    walls.forEach((group, i) => this.batchBoxes(group, this.material([0xb9ae95, 0xa6a99c, 0xa88672, 0xc4bba4][i])));
+    this.batchBoxes(piers, this.material(0xc6bda5), false);
+    this.batchBoxes(roofs, this.material(0xd6ccaf), false);
+    this.batchBoxes(panes, glass, false);
+    const fountain = new THREE.Group(); fountain.position.set(FOUNTAIN.x, elevation(FOUNTAIN), FOUNTAIN.z); this.scene.add(fountain);
     const basin = new THREE.Mesh(new THREE.CylinderGeometry(16, 17, 1.1, 48), trim); basin.position.y = 0.5; basin.receiveShadow = true; fountain.add(basin);
     const water = new THREE.Mesh(new THREE.CircleGeometry(14.8, 48), this.material(0x729e9c, 0.08, 0.4));
     water.rotation.x = -Math.PI / 2; water.position.y = 1.1; fountain.add(water);
     this.box(fountain, 3.8, 3.4, 3.8, 0, 2.7, 0, stone);
     const seal = new THREE.Mesh(new THREE.IcosahedronGeometry(3.1, 1), this.material(0x9a8450, 0.25, 0.75));
     seal.position.y = 6.2; fountain.add(seal);
-    // Washington Monument beyond the south lawn.
-    const monument = new THREE.Group(); monument.position.set(-145, elevation({ x: -145, z: 70 }), 70);
+    // Washington Monument on the National Mall.
+    const monument = new THREE.Group(); monument.position.set(MONUMENT.x, elevation(MONUMENT), MONUMENT.z);
     this.box(monument, 7, 76, 7, 0, 38, 0, trim);
     const tip = new THREE.Mesh(new THREE.ConeGeometry(5, 9, 4), trim); tip.rotation.y = Math.PI / 4; tip.position.y = 80; monument.add(tip);
     this.scene.add(monument);
@@ -290,46 +333,53 @@ export class TreasuryWorld {
   }
 
   private vegetation() {
-    const positions: Vec2[] = [];
-    for (let d = 20; d < CIRCUIT.length; d += 24) {
-      const sample = CIRCUIT.sample(d);
-      for (const side of [-1, 1]) {
-        const p = add(sample.position, mul(sample.right, side * (24 + (Math.floor(d) % 7))));
-        if (Math.abs(p.x - 39) < 18 && p.z > 150) continue;
-        positions.push(p);
-      }
+    const trees = PROPS.filter(prop => prop.kind === 'tree').length, lamps = PROPS.length - trees;
+    const box = () => new THREE.BoxGeometry(1, 1, 1);
+    this.propMeshes = {
+      trunks: new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.55, 4, 6), this.material(0x665548), trees),
+      foliage: new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), this.material(0x4c6c4c), trees),
+      posts: new THREE.InstancedMesh(box(), this.material(0x4b5552, 0.45, 0.4), lamps),
+      heads: new THREE.InstancedMesh(box(), this.material(0xd9c99b), lamps),
+    };
+    PROPS.forEach(prop => this.setProp(prop, 0, 0));
+    for (const mesh of Object.values(this.propMeshes)) {
+      mesh.castShadow = true; mesh.computeBoundingSphere(); this.scene.add(mesh);
     }
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.55, 4, 7), this.material(0x665548), positions.length);
-    const foliage = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), this.material(0x4c6c4c), positions.length);
-    const transform = new THREE.Object3D();
-    positions.forEach((p, i) => {
-      transform.position.set(p.x, elevation(p) + 2, p.z); transform.scale.set(1, 1, 1); transform.updateMatrix(); trunks.setMatrixAt(i, transform.matrix);
-      transform.position.y += 4; transform.scale.set(2.9 + i % 3 * 0.4, 3.4 + i % 4 * 0.4, 3); transform.rotation.y = i;
-      transform.updateMatrix(); foliage.setMatrixAt(i, transform.matrix);
-    });
-    trunks.castShadow = true; foliage.castShadow = true; foliage.receiveShadow = true; this.scene.add(trunks, foliage);
-    const lampPosts: BoxPlacement[] = [], lampHeads: BoxPlacement[] = [];
-    for (let d = 0; d < CIRCUIT.length; d += 90) {
-      const s = CIRCUIT.sample(d), p = add(s.position, mul(s.right, 18.7)), y = elevation(p);
-      lampPosts.push({ x: p.x, y: y + 5, z: p.z, w: 0.22, h: 10, d: 0.22 });
-      const arm = add(p, mul(s.right, -1.3));
-      lampHeads.push({ x: arm.x, y: y + 10, z: arm.z, w: 2.8, h: 0.22, d: 0.65, yaw: -s.heading });
-    }
-    this.batchBoxes(lampPosts, this.material(0x4b5552, 0.45, 0.4));
-    this.batchBoxes(lampHeads, this.material(0xd9c99b));
   }
 
-  private checkpoints() {
-    for (let i = 1; i <= 3; i++) {
-      const sample = CIRCUIT.sample(i * CIRCUIT.length / 3), root = new THREE.Group();
-      root.position.set(sample.position.x, elevation(sample.position), sample.position.z); root.rotation.y = -sample.heading;
-      this.box(root, 0.45, 7.6, 0.5, -15.5, 3.8, 0, 0xd5d0b6);
-      this.box(root, 0.45, 7.6, 0.5, 15.5, 3.8, 0, 0xd5d0b6);
-      this.box(root, 31.5, 1.6, 0.7, 0, 7.4, 0, 0x355c4c);
-      this.sign(root, i === 3 ? 'TREASURY RUN  /  START · FINISH' : `CHECKPOINT 0${i}  /  +20 SEC`, 0, 7.4, 0.37, 27, 1.1, '#eee3c7', '#355c4c');
-      this.sign(root, i === 3 ? 'START · FINISH' : `CHECKPOINT 0${i}`, 0, 7.4, -0.37, 20, 1.1, '#eee3c7', '#355c4c', Math.PI);
-      for (let j = 0; j < 14; j++) this.box(root, 2.2, 0.015, 2, -14.3 + j * 2.2, 0.07, 0, j % 2 ? 0xe5dcc7 : 0x394445);
-      this.scene.add(root);
+  private readonly propIndex = new Map<number, number>();
+  private setProp(prop: Prop, tilt: number, heading: number) {
+    if (!this.propIndex.size) {
+      const counts = { tree: 0, lamp: 0 };
+      for (const each of PROPS) this.propIndex.set(each.id, counts[each.kind]++);
+    }
+    const index = this.propIndex.get(prop.id)!, { trunks, foliage, posts, heads } = this.propMeshes;
+    const root = new THREE.Object3D(), part = new THREE.Object3D(); root.add(part);
+    root.position.set(prop.x, elevation(prop), prop.z); root.rotation.order = 'YXZ'; root.rotation.set(-tilt, -heading, 0);
+    const write = (mesh: THREE.InstancedMesh, x: number, y: number, scale: [number, number, number], yaw: number) => {
+      part.position.set(x * Math.cos(yaw), y, -x * Math.sin(yaw)); part.rotation.y = yaw; part.scale.set(...scale);
+      root.updateMatrixWorld(true); mesh.setMatrixAt(index, part.matrixWorld); mesh.instanceMatrix.needsUpdate = true;
+    };
+    if (prop.kind === 'tree') {
+      write(trunks, 0, 2, [1, 1, 1], 0);
+      write(foliage, 0, 6, [2.9 + prop.id % 3 * 0.4, 3.4 + prop.id % 4 * 0.4, 3], prop.id);
+    } else {
+      const yaw = -prop.heading + heading;
+      write(posts, 0, 5, [0.22, 10, 0.22], yaw);
+      write(heads, -1.3, 10, [2.8, 0.22, 0.65], yaw);
+    }
+  }
+  private updateProps(game: DrivingGame, dt: number) {
+    if (this.fallen.size > game.smashed.size) {
+      for (const id of this.fallen.keys()) this.setProp(PROPS[id], 0, 0);
+      this.fallen.clear();
+    }
+    for (const id of game.smashed) {
+      let state = this.fallen.get(id);
+      if (!state) { state = { age: 0, heading: game.heading }; this.fallen.set(id, state); }
+      if (state.age >= 0.7) continue;
+      state.age = Math.min(0.7, state.age + dt);
+      this.setProp(PROPS[id], (state.age / 0.7) ** 2 * 1.5, state.heading);
     }
   }
 
@@ -445,13 +495,17 @@ export class TreasuryWorld {
 
   update(game: DrivingGame, dt: number, clock: number, input: DrivingInput) {
     const title = game.phase === 'title', p = game.position, f = game.forward, r = game.right;
-    const baseY = elevation(p);
-    this.player.root.position.set(p.x, baseY + 0.08, p.z);
+    const baseY = game.altitude;
+    this.player.root.position.set(p.x, baseY + 0.09, p.z);
     this.player.root.rotation.y = -game.heading;
-    const slope = (elevation(add(p, mul(f, 1.7))) - elevation(add(p, mul(f, -1.7)))) / 3.4;
-    const sideSlope = (elevation(add(p, mul(r, 1))) - elevation(add(p, mul(r, -1)))) / 2;
-    this.player.body.rotation.set(slope + game.bodyPitch, 0, sideSlope + game.bodyRoll);
-    this.player.body.position.y = game.offRoad && game.speed > 3 && !this.reducedMotion ? Math.sin(clock * 33) * 0.025 : 0;
+    const slope = game.airborne ? clamp(game.verticalSpeed / Math.max(12, game.speed), -0.3, 0.3)
+      : (groundHeight(add(p, mul(f, 1.7))) - groundHeight(add(p, mul(f, -1.7)))) / 3.4;
+    const sideSlope = game.airborne ? 0 : (elevation(add(p, mul(r, 1))) - elevation(add(p, mul(r, -1)))) / 2;
+    const tilt = 1 - Math.exp(-dt * 14), chassis = this.player.root.rotation;
+    chassis.order = 'YXZ';
+    chassis.x += (clamp(slope, -0.4, 0.4) - chassis.x) * tilt; chassis.z += (sideSlope - chassis.z) * tilt;
+    this.player.body.rotation.set(game.bodyPitch, 0, game.bodyRoll);
+    this.player.body.position.y = game.offRoad && !game.airborne && game.speed > 3 && !this.reducedMotion ? Math.sin(clock * 33) * 0.025 : 0;
     for (const wheel of this.player.wheels) {
       wheel.pivot.rotation.y = wheel.front ? -game.steeringAngle : 0;
       wheel.axle.rotation.x = -game.wheelTravel / 0.54;
@@ -460,11 +514,14 @@ export class TreasuryWorld {
     for (const object of game.objects) {
       const node = this.objects.get(object.id);
       if (!node) continue;
-      node.visible = !object.resolved;
-      const pose = objectPose(object);
-      node.position.set(pose.position.x, elevation(pose.position) + (object.kind === 'bond' ? 1.8 + Math.sin(clock * 2 + object.id) * 0.2 : 0.08), pose.position.z);
-      node.rotation.y = object.kind === 'bond' ? clock * 0.75 + object.id : -pose.heading;
+      const { position, heading, kind } = object;
+      node.visible = !object.resolved && Math.hypot(position.x - p.x, position.z - p.z) < (kind === 'bond' ? 260 : 420);
+      if (!node.visible) continue;
+      node.position.set(position.x, elevation(position) + (kind === 'bond' ? 1.8 + Math.sin(clock * 2 + object.id) * 0.2 : 0.09), position.z);
+      node.rotation.y = kind === 'bond' ? clock * 0.75 + object.id : -heading;
     }
+    for (const [name, beacon] of this.beacons) beacon.visible = game.drops.some(drop => drop.name === name);
+    this.updateProps(game, dt);
     this.sun.position.set(p.x - 100, baseY + 140, p.z - 95); this.sun.target.position.set(p.x, baseY, p.z);
     if (this.lookingBack !== input.lookBack) {
       this.lookingBack = input.lookBack;
@@ -483,35 +540,43 @@ export class TreasuryWorld {
         portrait ? this.height * 0.23 : -this.height * 0.06, this.width, this.height);
     } else {
       if (this.camera.view?.enabled) this.camera.clearViewOffset();
-      if (Math.abs(input.cameraX) > 0.12) this.orbit += input.cameraX * dt * 2.3;
+      if (Math.abs(input.cameraX) > 0.05) this.orbit += input.cameraX * dt * 2.3;
       else this.orbit *= Math.exp(-dt * 3);
-      if (Math.abs(input.cameraY) > 0.12) this.orbitHeight = clamp(this.orbitHeight - input.cameraY * dt * 2, -0.5, 1.4);
+      if (Math.abs(input.cameraY) > 0.05) this.orbitHeight = clamp(this.orbitHeight - input.cameraY * dt * 2, -0.5, 1.4);
       else this.orbitHeight *= Math.exp(-dt * 3);
-      const angle = game.heading + this.orbit + (input.lookBack ? Math.PI : 0);
-      const cameraForward = { x: Math.sin(angle), z: -Math.cos(angle) };
-      if (this.cameraMode === 'hood' && !input.lookBack) {
-        this.cameraTarget.set(p.x + f.x * 1.1, baseY + 2.22, p.z + f.z * 1.1);
-        this.lookTarget.set(p.x + cameraForward.x * 45, baseY + 2.35 + this.orbitHeight * 5, p.z + cameraForward.z * 45);
-      } else {
-        const distance = 11.5 + (this.reducedMotion ? 0 : game.speed * 0.035);
-        const cp = add(p, mul(cameraForward, -distance));
-        this.cameraTarget.set(cp.x, Math.max(baseY + 4.7 + this.orbitHeight * 3, elevation(cp) + 2.4), cp.z);
-        this.lookTarget.set(p.x + cameraForward.x * 7, baseY + 1.4, p.z + cameraForward.z * 7);
+      // Follow travel through a drift, and keep a rigid follow distance so speed never makes the truck surge on screen.
+      const slip = game.forwardSpeed > 6 ? clamp(Math.atan2(game.lateralSpeed, game.forwardSpeed), -0.7, 0.7) : 0;
+      if (!this.cameraReady) {
+        this.cameraHeading = game.heading; this.cameraAltitude = baseY; this.cameraDistance = 11 + (this.reducedMotion ? 0 : game.speed * 0.045);
       }
-      this.camera.fov += ((this.reducedMotion ? 60 : 58 + game.speed * 0.12 + (game.boosting ? 4 : 0)) - this.camera.fov) * Math.min(1, dt * 4);
+      this.cameraHeading = angleWrap(this.cameraHeading + angleWrap(game.heading + slip * 0.55 - this.cameraHeading) * (1 - Math.exp(-dt * 7)));
+      this.cameraAltitude += (baseY - this.cameraAltitude) * (1 - Math.exp(-dt * (game.airborne ? 5 : 11)));
+      this.cameraDistance += (11 + (this.reducedMotion ? 0 : game.speed * 0.045) - this.cameraDistance) * (1 - Math.exp(-dt * 3));
+      const hood = this.cameraMode === 'hood' && !input.lookBack;
+      const cameraForward = forwardOf((hood ? game.heading : this.cameraHeading) + this.orbit + (input.lookBack ? Math.PI : 0));
+      if (hood) {
+        this.cameraTarget.set(p.x + f.x * 1.1, baseY + 2.22, p.z + f.z * 1.1);
+        this.lookTarget.set(p.x + cameraForward.x * 45, baseY + 2.35 + (Math.tan(this.player.root.rotation.x) * 40) + this.orbitHeight * 5, p.z + cameraForward.z * 45);
+      } else {
+        const cp = add(p, mul(cameraForward, -this.cameraDistance));
+        this.cameraTarget.set(cp.x, Math.max(this.cameraAltitude + 4.6 + this.orbitHeight * 3, groundHeight(cp) + 1.8), cp.z);
+        this.lookTarget.set(p.x + cameraForward.x * 7, this.cameraAltitude * 0.6 + baseY * 0.4 + 1.5, p.z + cameraForward.z * 7);
+      }
+      this.keepCameraClear(p);
+      this.camera.fov += ((this.reducedMotion ? 60 : 58 + game.speed * 0.2 + (game.boosting ? 5 : 0)) - this.camera.fov) * Math.min(1, dt * 4);
     }
     this.player.root.visible = title || this.cameraMode === 'chase' || input.lookBack;
-    if (!this.cameraReady || this.cameraMode === 'hood') { this.camera.position.copy(this.cameraTarget); this.cameraReady = true; }
-    else this.camera.position.lerp(this.cameraTarget, 1 - Math.exp(-dt * 8));
+    this.camera.position.copy(this.cameraTarget);
+    this.cameraReady = !title;
     this.camera.lookAt(this.lookTarget);
     this.camera.updateProjectionMatrix();
-    if (game.handbraking && game.speed > 7 && !game.offRoad && game.phase === 'driving') {
+    if ((game.drifting || game.handbraking && game.speed > 7) && !game.airborne && !game.offRoad && game.phase === 'driving') {
       this.skidTime += dt;
-      if (this.skidTime > 0.07) {
+      if (this.skidTime > 0.035) {
         this.skidTime = 0;
         for (const side of [-1, 1]) {
           const point = add(add(p, mul(f, -1.5)), mul(r, side * 1.13));
-          this.dummy.position.set(point.x, elevation(point) + 0.075, point.z);
+          this.dummy.position.set(point.x, groundHeight(point) + 0.11, point.z);
           this.dummy.rotation.order = 'YXZ'; this.dummy.rotation.set(-Math.PI / 2, -game.heading, 0);
           this.dummy.scale.set(1, 1, 1); this.dummy.updateMatrix();
           this.skidmarks.setMatrixAt(this.skidIndex++ % 240, this.dummy.matrix);
@@ -520,6 +585,24 @@ export class TreasuryWorld {
       }
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Pull the chase camera in front of any building between it and the truck. */
+  private keepCameraClear(p: Vec2) {
+    const target = this.cameraTarget, dx = target.x - p.x, dz = target.z - p.z;
+    let reach = 1;
+    for (const b of BUILDINGS) {
+      if (Math.abs(b.x - p.x) > 110 || Math.abs(b.z - p.z) > 90) continue;
+      const slab = (origin: number, delta: number, center: number, half: number): [number, number] => {
+        if (Math.abs(delta) < 1e-6) return Math.abs(origin - center) < half ? [-Infinity, Infinity] : [Infinity, -Infinity];
+        const a = (center - half - origin) / delta, c = (center + half - origin) / delta;
+        return [Math.min(a, c), Math.max(a, c)];
+      };
+      const [enterX, leaveX] = slab(p.x, dx, b.x, b.width / 2 + 0.9), [enterZ, leaveZ] = slab(p.z, dz, b.z, b.depth / 2 + 0.9);
+      const enter = Math.max(enterX, enterZ);
+      if (enter >= 0 && enter <= Math.min(leaveX, leaveZ)) reach = Math.min(reach, enter);
+    }
+    if (reach < 1) target.set(p.x + dx * Math.max(0.12, reach), target.y + (1 - reach) * 2, p.z + dz * Math.max(0.12, reach));
   }
 
   dispose() {

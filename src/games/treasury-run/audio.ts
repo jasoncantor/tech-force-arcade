@@ -45,8 +45,8 @@ export class MotorAudio {
   play(event: GameEvent) {
     if (!this.context || !this.output || this.muted || this.context.state !== 'running') return;
     const tones: Record<GameEvent['type'], number[]> = {
-      bond: [880, 1320], collision: [100, 65], checkpoint: [523, 659, 784],
-      countdown: [440], go: [880], finish: [523, 659, 784, 1047], recovered: [330, 440], lap: [523, 784, 1047],
+      bond: [880, 1320], collision: [100, 65], drop: [523, 659, 784], dispatch: [659, 784],
+      countdown: [440], go: [880], finish: [523, 659, 784, 1047], recovered: [330, 440], landed: [130, 98], smash: [160, 90],
     };
     const notes = tones[event.type], context = this.context;
     const oscillator = context.createOscillator(), gain = context.createGain();
