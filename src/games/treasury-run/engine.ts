@@ -307,7 +307,11 @@ export class DrivingGame {
         this.boostReserve = Math.min(100, this.boostReserve + this.airtime * 15);
       }
       this.airborne = false; this.airtime = 0; this.verticalSpeed = 0; this.bodyPitch = -0.07;
-    } else this.verticalSpeed = (ground - this.altitude) / dt;
+    } else {
+      // Clipping the side of a ramp lifts the truck without turning the step into a launch.
+      const climb = this.speed * 0.25;
+      this.verticalSpeed = clamp((ground - this.altitude) / dt, -climb, climb);
+    }
     this.altitude = ground;
   }
 

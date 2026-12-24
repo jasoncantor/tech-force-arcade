@@ -10,6 +10,7 @@
   font-weight: 600;
   --gutter: clamp(12px, 2vw, 28px);
 }
+.tr canvas { image-rendering: pixelated; }
 .tr:fullscreen { height: 100dvh; }
 .tr-viewport, .tr canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tr button {

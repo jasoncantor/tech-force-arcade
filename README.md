@@ -33,7 +33,7 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 
 ## Treasury Run · Jason Cantor
 
-Use Node 24, run `npm ci` and `npm run dev`, then open `/treasury-run` in a WebGL 2 browser. Press Enter or Xbox A for free drive. Press F or Xbox X for a timed delivery.
+Use Node 26, run `npm ci` and `npm run dev`, then open `/treasury-run` in a WebGL 2 browser. Press Enter or Xbox A for free drive. Press F or Xbox X for a timed delivery.
 
 The whole map is open: city streets, the National Mall, dirt trails through the Potomac Hills and 17 ramps. Trees and lampposts knock over; buildings do not. Press F, D-pad up or **Deliver** while driving to start a delivery from where you are.
 
