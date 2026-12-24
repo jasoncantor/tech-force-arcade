@@ -1,5 +1,5 @@
-import { neutralInput } from './engine';
-import type { DrivingInput } from './engine';
+import { neutralInput } from './engine.ts';
+import type { DrivingInput } from './engine.ts';
 
 export type InputActions = {
   primary: () => void; pause: () => void; back: () => void;
@@ -79,7 +79,9 @@ export class GameInput {
     const active = this.activeIndex === null ? undefined : pads[this.activeIndex];
     if (this.activeIndex !== null && !active?.connected) {
       this.activeIndex = null; this.controllerName = ''; this.previousButtons = [];
+      this.clear();
       this.actions.disconnected();
+      return neutralInput();
     }
     const pad = active?.connected ? active : pads.find(p => p?.connected && p.mapping === 'standard');
     if (!pad) return input;

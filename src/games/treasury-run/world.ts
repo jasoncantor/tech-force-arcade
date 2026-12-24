@@ -20,12 +20,13 @@ export class TreasuryWorld {
   private readonly sun = new THREE.DirectionalLight(0xffe3af, 3.2);
   private readonly player: Vehicle;
   private readonly objects = new Map<number, THREE.Group>();
-  private readonly gates: THREE.Group[] = [];
+  private readonly signs = new Map<string, THREE.MeshStandardMaterial>();
   private readonly materials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly textures = new Set<THREE.Texture>();
   private readonly resizeObserver: ResizeObserver;
   private readonly cameraTarget = new THREE.Vector3();
   private readonly lookTarget = new THREE.Vector3();
+  private lookingBack = false;
   private cameraReady = false;
   private orbit = 0;
   private orbitHeight = 0;
@@ -46,7 +47,7 @@ export class TreasuryWorld {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.renderer.domElement.setAttribute('aria-label', '3D Treasury district and armored vehicle');
@@ -111,15 +112,14 @@ export class TreasuryWorld {
   private lighting() {
     const sky = new Sky(); sky.scale.setScalar(5000);
     const uniforms = sky.material.uniforms;
-    uniforms.turbidity.value = 4;
     uniforms.rayleigh.value = 1.3;
-    uniforms.mieCoefficient.value = 0.006;
+    uniforms.mieCoefficient.value = 0.012;
     uniforms.mieDirectionalG.value = 0.82;
     uniforms.sunPosition.value.set(-0.65, 0.34, -0.6).normalize();
     this.scene.add(sky);
     this.scene.add(new THREE.HemisphereLight(0xe5edff, 0x71805b, 2.4));
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(1024, 1024);
     Object.assign(this.sun.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 340 });
     this.sun.shadow.normalBias = 0.06;
     this.sun.shadow.bias = -0.0001;
@@ -329,7 +329,7 @@ export class TreasuryWorld {
       this.sign(root, i === 3 ? 'TREASURY RUN  /  START · FINISH' : `CHECKPOINT 0${i}  /  +20 SEC`, 0, 7.4, 0.37, 27, 1.1, '#eee3c7', '#355c4c');
       this.sign(root, i === 3 ? 'START · FINISH' : `CHECKPOINT 0${i}`, 0, 7.4, -0.37, 20, 1.1, '#eee3c7', '#355c4c', Math.PI);
       for (let j = 0; j < 14; j++) this.box(root, 2.2, 0.015, 2, -14.3 + j * 2.2, 0.07, 0, j % 2 ? 0xe5dcc7 : 0x394445);
-      this.scene.add(root); this.gates.push(root);
+      this.scene.add(root);
     }
   }
 
@@ -348,6 +348,9 @@ export class TreasuryWorld {
       this.box(body, 0.06, 0.62, 1.08, 1.09, 1.91, -1.43, glass);
       for (const x of [-0.49, 0.49]) this.box(body, 0.76, 0.54, 0.025, x, 2.06, 2.09, glass);
       this.box(body, 0.025, 1.42, 0.03, 0, 1.65, 2.1, trim);
+      for (const side of [-1, 1]) {
+        this.sign(body, 'U.S. TREASURY', side * 1.13, 1.83, 0.76, 2.36, 0.46, '#355c49', '#e6cf94', side * Math.PI / 2);
+      }
       this.sign(body, '$', 0, 1.48, 2.115, 0.8, 0.8, '#e6cf94', '#355c49');
       this.sign(body, 'TR–01', 0, 0.87, 2.35, 0.65, 0.2, '#304a3c', '#e6dcc1');
       this.box(body, 1.6, 0.12, 1.5, 0, 2.64, 0.2, 0x8c9a84, true);
@@ -407,19 +410,34 @@ export class TreasuryWorld {
 
   private sign(parent: THREE.Object3D, text: string, x: number, y: number, z: number, width: number, height: number,
     ink: string, background: string, rotation = 0) {
-    const texture = this.canvasTexture(1024, Math.max(96, Math.round(1024 * height / width)), ctx => {
-      const w = ctx.canvas.width, h = ctx.canvas.height; ctx.fillStyle = background; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = ink; ctx.font = `bold ${Math.min(h * 0.65, w / Math.max(1, text.length) * 1.45)}px monospace`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, w / 2, h / 2, w * 0.94);
-    });
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 }));
+    const key = [text, ink, background, width, height].join('/');
+    let material = this.signs.get(key);
+    if (!material) {
+      const texture = this.canvasTexture(512, Math.max(64, Math.round(512 * height / width)), ctx => {
+        const w = ctx.canvas.width, h = ctx.canvas.height; ctx.fillStyle = background; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = ink; ctx.font = `bold ${Math.min(h * 0.65, w / Math.max(1, text.length) * 1.45)}px monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, w / 2, h / 2, w * 0.94);
+      });
+      material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 });
+      this.signs.set(key, material);
+    }
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     plane.position.set(x, y, z); plane.rotation.y = rotation; parent.add(plane);
+  }
+
+  onResize?: () => void;
+
+  reduceQuality() {
+    const ratio = this.renderer.getPixelRatio();
+    if (ratio > 0.6) this.renderer.setPixelRatio(Math.max(0.6, ratio * 0.7));
+    else this.renderer.shadowMap.enabled = false;
   }
 
   resize() {
     this.width = Math.max(1, this.host.clientWidth); this.height = Math.max(1, this.host.clientHeight);
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height; this.camera.updateProjectionMatrix();
+    this.onResize?.();
   }
 
   cycleCamera() { this.cameraMode = this.cameraMode === 'chase' ? 'hood' : 'chase'; this.cameraReady = false; }
@@ -448,14 +466,23 @@ export class TreasuryWorld {
       node.rotation.y = object.kind === 'bond' ? clock * 0.75 + object.id : -pose.heading;
     }
     this.sun.position.set(p.x - 100, baseY + 140, p.z - 95); this.sun.target.position.set(p.x, baseY, p.z);
+    if (this.lookingBack !== input.lookBack) {
+      this.lookingBack = input.lookBack;
+      this.cameraReady = false;
+    }
     if (game.phase !== this.lastPhase && (title || this.lastPhase === 'title')) this.cameraReady = false;
     this.lastPhase = game.phase;
     if (title) {
-      const angle = this.reducedMotion ? 0.45 : 0.45 + Math.sin(clock * 0.1) * 0.2;
-      this.cameraTarget.set(p.x + 10 * Math.cos(angle), baseY + 4.9, p.z + 12 * Math.sin(angle));
-      this.lookTarget.set(p.x - 5, baseY + 1.6, p.z - 7);
-      this.camera.fov = 53;
+      const angle = this.reducedMotion ? 0.95 : 0.95 + Math.sin(clock * 0.1) * 0.18;
+      const portrait = this.width < 800;
+      const radius = portrait ? 12 : 8;
+      this.cameraTarget.set(p.x + radius * Math.cos(angle), baseY + 3, p.z + radius * Math.sin(angle));
+      this.lookTarget.set(p.x, baseY + 1.5, p.z);
+      this.camera.fov = 47;
+      this.camera.setViewOffset(this.width, this.height, portrait ? 0 : -this.width * 0.17,
+        portrait ? this.height * 0.23 : -this.height * 0.06, this.width, this.height);
     } else {
+      if (this.camera.view?.enabled) this.camera.clearViewOffset();
       if (Math.abs(input.cameraX) > 0.12) this.orbit += input.cameraX * dt * 2.3;
       else this.orbit *= Math.exp(-dt * 3);
       if (Math.abs(input.cameraY) > 0.12) this.orbitHeight = clamp(this.orbitHeight - input.cameraY * dt * 2, -0.5, 1.4);
@@ -499,6 +526,7 @@ export class TreasuryWorld {
     this.resizeObserver.disconnect();
     const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
     this.scene.traverse(node => {
+      if (node instanceof THREE.InstancedMesh) node.dispose();
       if (node instanceof THREE.Mesh) {
         geometries.add(node.geometry);
         (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => materials.add(material));
@@ -507,6 +535,7 @@ export class TreasuryWorld {
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     this.textures.forEach(texture => texture.dispose());
+    this.sun.shadow.dispose();
     this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove();
   }
 }

@@ -23,7 +23,7 @@ export const elevation = (p: Vec2): number => 2.8 * Math.sin(p.z / 150) + 1.6 * 
 export type TrackSample = { position: Vec2; forward: Vec2; right: Vec2; heading: number; distance: number };
 export type Projection = { sample: TrackSample; offset: number; separation: number };
 export const BUILDINGS = [
-  { x: 0, z: 0, width: 146, depth: 108, height: 24 },
+  { x: 0, z: 5, width: 146, depth: 98, height: 24 },
   { x: -420, z: -115, width: 78, depth: 54, height: 40 },
   { x: -430, z: 15, width: 70, depth: 65, height: 27 },
   { x: 435, z: -130, width: 72, depth: 76, height: 36 },
@@ -32,6 +32,8 @@ export const BUILDINGS = [
   { x: -105, z: -365, width: 100, depth: 58, height: 36 },
   { x: 50, z: -385, width: 84, depth: 64, height: 47 },
 ];
+
+const COLLIDERS = [...BUILDINGS, { x: -145, z: 70, width: 7, depth: 7 }];
 
 const makeSample = (position: Vec2, forward: Vec2, distance: number): TrackSample => ({
   position, forward, distance, right: { x: -forward.z, z: forward.x }, heading: Math.atan2(forward.x, -forward.z),
@@ -186,7 +188,7 @@ export class DrivingGame {
     }
   }
   togglePause() { if (this.phase === 'paused') this.phase = this.resumePhase; else this.pause(); }
-  toTitle() { this.phase = 'title'; this.boosting = false; this.events = []; }
+  toTitle() { Object.assign(this, new DrivingGame()); }
   drainEvents(): GameEvent[] { const events = this.events; this.events = []; return events; }
   recover() {
     if (this.phase !== 'driving' && this.phase !== 'paused') return;
@@ -261,7 +263,7 @@ export class DrivingGame {
   }
 
   private resolveBuildings() {
-    for (const building of BUILDINGS) {
+    for (const building of COLLIDERS) {
       const minX = building.x - building.width / 2 - 1.5, maxX = building.x + building.width / 2 + 1.5;
       const minZ = building.z - building.depth / 2 - 1.5, maxZ = building.z + building.depth / 2 + 1.5;
       if (this.position.x <= minX || this.position.x >= maxX || this.position.z <= minZ || this.position.z >= maxZ) continue;
